@@ -1,0 +1,403 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import '../data/monthly_repo.dart';
+import '../data/repo.dart';
+import '../models/debtor.dart';
+import '../models/monthly_loan.dart';
+import '../strings.dart';
+import 'add_monthly_screen.dart';
+import 'add_screen.dart';
+import 'list_screen.dart';
+import 'monthly_list_screen.dart';
+import 'monthly_reports_screen.dart';
+import 'reports_screen.dart';
+import 'reset_counter_screen.dart';
+import 'statement_screen.dart';
+
+final money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+
+Future<void> _confirmLogout(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Sign-out?'),
+      content: const Text('You will need to sign in with Google again.'),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel')),
+        FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sign-out')),
+      ],
+    ),
+  );
+  if (ok == true) await Repo.i.signOut();
+}
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  void _open(BuildContext context, Widget screen) =>
+      Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(S.appName,
+            style: TextStyle(fontWeight: FontWeight.bold)),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: 'Reset counter',
+            onPressed: () => _open(context, const ResetCounterScreen()),
+          ),
+          TextButton(
+            onPressed: () => _confirmLogout(context),
+            child: const Text('Sign-out',
+                style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600)),
+          ),
+          IconButton(
+            icon: const Icon(Icons.exit_to_app),
+            tooltip: 'Exit',
+            onPressed: () => SystemNavigator.pop(),
+          ),
+        ],
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // ---------------- Dashboard ----------------
+              const _Dashboard(),
+              const SizedBox(height: 20),
+              // ---------------- Daily ----------------
+              const _SectionDivider('Daily-DL'),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MenuButton(
+                      icon: Icons.person_add_alt_1,
+                      label: S.addNew,
+                      onTap: () => _open(context, const AddScreen()),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MenuButton(
+                      icon: Icons.list_alt,
+                      label: S.list,
+                      onTap: () => _open(context, const ListScreen()),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MenuButton(
+                      icon: Icons.bar_chart,
+                      label: 'Reports',
+                      onTap: () => _open(context, const ReportsScreen()),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+              // ---------------- Monthly ----------------
+              const _SectionDivider('Monthly'),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _MenuButton(
+                      icon: Icons.person_add_alt_1,
+                      label: S.addNew,
+                      onTap: () => _open(context, const AddMonthlyScreen()),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MenuButton(
+                      icon: Icons.list_alt,
+                      label: S.list,
+                      onTap: () => _open(context, const MonthlyListScreen()),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _MenuButton(
+                      icon: Icons.bar_chart,
+                      label: 'Reports',
+                      onTap: () =>
+                          _open(context, const MonthlyReportsScreen()),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+              // ---------------- Statement ----------------
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.green.shade900,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () => _open(context, const StatementScreen()),
+                  child: const Text('Statement',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Combined totals of Daily + Monthly, one item per line in a thin green border.
+class _Dashboard extends StatefulWidget {
+  const _Dashboard();
+
+  @override
+  State<_Dashboard> createState() => _DashboardState();
+}
+
+class _DashboardState extends State<_Dashboard> {
+  late final Stream<List<Debtor>> _daily = Repo.i.debtors();
+  late final Stream<List<MonthlyLoan>> _monthly = MonthlyRepo.i.loans();
+  late final Stream<double> _capital = Repo.i.capital();
+
+  /// முதலீட்டுத் தொகை is keyed in by the user.
+  Future<void> _editCapital(double current) async {
+    final ctl = TextEditingController(
+        text: current == 0
+            ? ''
+            : current.toStringAsFixed(current % 1 == 0 ? 0 : 2));
+    final v = await showDialog<double>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('முதலீட்டுத் தொகை'),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          inputFormatters: [
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+          ],
+          decoration: const InputDecoration(
+              prefixText: '₹ ', border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(ctx, double.tryParse(ctl.text) ?? 0),
+            child: const Text(S.save),
+          ),
+        ],
+      ),
+    );
+    if (v == null) return;
+    try {
+      await Repo.i.setCapital(v);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Save failed: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<List<Debtor>>(
+      stream: _daily,
+      builder: (context, d) => StreamBuilder<List<MonthlyLoan>>(
+        stream: _monthly,
+        builder: (context, m) => StreamBuilder<double>(
+          stream: _capital,
+          builder: (context, c) {
+            if (!d.hasData || !m.hasData || !c.hasData) {
+              return const SizedBox(
+                height: 64,
+                child: Center(
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              );
+            }
+            final daily = d.data!;
+            final monthly = m.data!;
+            final capital = c.data!;
+
+            double dSum(double Function(Debtor) f) =>
+                daily.fold(0.0, (a, x) => a + f(x));
+            double mSum(double Function(MonthlyLoan) f) =>
+                monthly.fold(0.0, (a, x) => a + f(x));
+
+            final total =
+                dSum((x) => x.principal) + mSum((x) => x.principal);
+
+            final items = <(String, String, VoidCallback?)>[
+              // முதலீட்டுத் தொகை: keyed in by the user (edit icon at the end)
+              ('முதலீட்டுத் தொகை', money.format(capital),
+                  () => _editCapital(capital)),
+              (S.totalAmount, money.format(total), null),
+              // இருப்பு தொகை = முதலீட்டுத் தொகை - மொத்த தொகை
+              ('இருப்பு தொகை', money.format(capital - total), null),
+              (S.interest,
+                  money.format(
+                      dSum((x) => x.interest) + mSum((x) => x.collected)),
+                  null),
+              (S.brokerage, money.format(dSum((x) => x.brokerage)), null),
+              (S.totalPersons, '${daily.length + monthly.length}', null),
+              (S.pendingPersons,
+                  '${daily.where((x) => x.balance > 0).length + monthly.length}',
+                  null),
+            ];
+
+            return Container(
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.green.shade900, width: 1.2),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: Column(
+                children: [
+                  for (var i = 0; i < items.length; i++) ...[
+                    _DashItem(items[i].$1, items[i].$2, onEdit: items[i].$3),
+                    if (i < items.length - 1)
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: Colors.green.shade100,
+                      ),
+                  ],
+                ],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// One line: label on the left, amount on the right.
+/// [onEdit] shows a small edit icon at the end of the line.
+class _DashItem extends StatelessWidget {
+  final String label, value;
+  final VoidCallback? onEdit;
+  const _DashItem(this.label, this.value, {this.onEdit});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.green.shade800)),
+            ),
+            Text(value,
+                style: const TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.bold)),
+            // fixed gutter so all amounts stay right-aligned
+            SizedBox(
+              width: 30,
+              height: 20,
+              child: onEdit == null
+                  ? null
+                  : InkResponse(
+                      onTap: onEdit,
+                      radius: 16,
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: Icon(Icons.edit,
+                            size: 18, color: Colors.green.shade700),
+                      ),
+                    ),
+            ),
+          ],
+        ),
+      );
+}
+
+/// Divider with italic text in the middle.
+class _SectionDivider extends StatelessWidget {
+  final String text;
+  const _SectionDivider(this.text);
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          const Expanded(child: Divider(thickness: 1)),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              text,
+              style: TextStyle(
+                fontStyle: FontStyle.italic,
+                fontWeight: FontWeight.w600,
+                fontSize: 16,
+                color: Colors.black,
+              ),
+            ),
+          ),
+          const Expanded(child: Divider(thickness: 1)),
+        ],
+      );
+}
+
+class _MenuButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _MenuButton(
+      {required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Card(
+        margin: EdgeInsets.zero,
+        elevation: 2,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Column(
+              children: [
+                Icon(icon, size: 28, color: Colors.green.shade700),
+                const SizedBox(height: 6),
+                Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 13)),
+              ],
+            ),
+          ),
+        ),
+      );
+}

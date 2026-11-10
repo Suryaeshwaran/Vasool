@@ -1,0 +1,221 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+import '../calc.dart';
+import '../data/monthly_repo.dart';
+import '../models/monthly_loan.dart';
+import '../strings.dart';
+import 'home_screen.dart' show money;
+
+/// Add New (Monthly): பெயர், மொத்த தொகை, ஆரம்ப தேதி -> மாத வட்டி = P x 3%
+class AddMonthlyScreen extends StatefulWidget {
+  /// null = add a new entry; otherwise edit this entry.
+  final MonthlyLoan? editing;
+  const AddMonthlyScreen({super.key, this.editing});
+
+  @override
+  State<AddMonthlyScreen> createState() => _AddMonthlyScreenState();
+}
+
+class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
+  final _form = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _amount = TextEditingController();
+  DateTime? _start;
+  int _rate = Calc.defaultMonthlyRate; // வட்டி % : 3 / 4 / 5 / 6
+  bool _saving = false;
+  final _fmt = DateFormat('dd-MM-yyyy');
+
+  double get _p => double.tryParse(_amount.text) ?? 0;
+
+  static String _num(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 2);
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.editing;
+    if (e != null) {
+      _name.text = e.name;
+      _amount.text = _num(e.principal);
+      _start = e.start;
+      _rate = Calc.monthlyRates.contains(e.rate)
+          ? e.rate
+          : Calc.defaultMonthlyRate;
+    }
+  }
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pickStart() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _start ?? DateTime.now(),
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (d != null) setState(() => _start = d);
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    if (_start == null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Select start date')));
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      final editing = widget.editing;
+      if (editing == null) {
+        await MonthlyRepo.i
+            .add(
+                name: _name.text.trim(),
+                principal: _p,
+                start: _start!,
+                rate: _rate)
+            .timeout(const Duration(seconds: 20));
+      } else {
+        await MonthlyRepo.i
+            .update(
+                id: editing.id,
+                name: _name.text.trim(),
+                principal: _p,
+                start: _start!,
+                rate: _rate)
+            .timeout(const Duration(seconds: 20));
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(editing == null ? 'Saved' : 'Updated')));
+      Navigator.pop(context);
+    } catch (e) {
+      debugPrint('Monthly save error: $e'); // also shows in flutter run log
+      if (!mounted) return;
+      setState(() => _saving = false);
+      final msg = e is TimeoutException
+          ? 'Saving took too long. Check the internet connection and try again.'
+          : '$e';
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(Icons.error_outline, color: Colors.red, size: 36),
+          title: const Text('Could not save'),
+          content: SingleChildScrollView(child: SelectableText(msg)),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+          ],
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+          title: Text(widget.editing == null
+              ? 'Add New (Monthly)'
+              : 'Edit (Monthly)')),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: Form(
+            key: _form,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                TextFormField(
+                  controller: _name,
+                  decoration: const InputDecoration(
+                      labelText: S.name, border: OutlineInputBorder()),
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _amount,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+                  ],
+                  decoration: const InputDecoration(
+                      labelText: S.totalAmount, border: OutlineInputBorder()),
+                  onChanged: (_) => setState(() {}),
+                  validator: (v) =>
+                      (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 3,
+                      child: InkWell(
+                        onTap: _pickStart,
+                        child: InputDecorator(
+                          decoration: const InputDecoration(
+                              labelText: S.startDate,
+                              border: OutlineInputBorder(),
+                              suffixIcon:
+                                  Icon(Icons.calendar_today, size: 18)),
+                          child: Text(
+                              _start == null ? ' ' : _fmt.format(_start!)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    // வட்டி combo: 3 / 4 / 5 / 6 %
+                    Expanded(
+                      flex: 2,
+                      child: DropdownButtonFormField<int>(
+                        value: _rate,
+                        decoration: const InputDecoration(
+                            labelText: S.interest,
+                            border: OutlineInputBorder()),
+                        items: [
+                          for (final r in Calc.monthlyRates)
+                            DropdownMenuItem(value: r, child: Text('$r %')),
+                        ],
+                        onChanged: (v) =>
+                            setState(() => _rate = v ?? _rate),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('மாத வட்டி ($_rate %)'),
+                        Text(money.format(Calc.monthlyInterest(_p, _rate)),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      padding: const EdgeInsets.symmetric(vertical: 14)),
+                  onPressed: _saving ? null : _save,
+                  child: const Text(S.save),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
