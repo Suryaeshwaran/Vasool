@@ -169,13 +169,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              // ---------------- Show / Hide Stats ----------------
+              // ---------------- Show / Hide Profits ----------------
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
                   style: _bigButtonStyle,
                   onPressed: () => setState(() => _showStats = !_showStats),
-                  child: Text(_showStats ? 'Hide Stats' : 'Show Stats',
+                  child: Text(_showStats ? 'Hide Profits' : 'Show Profits',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                           color: Colors.white,
