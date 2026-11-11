@@ -77,7 +77,11 @@ class _ListScreenState extends State<ListScreen> {
   }
 }
 
-class _ListPane extends StatelessWidget {
+enum _Filter { pending, paid, all }
+
+enum _Sort { id, name, balance }
+
+class _ListPane extends StatefulWidget {
   final String query;
   final int? selected;
   final ValueChanged<String> onQuery;
@@ -89,12 +93,80 @@ class _ListPane extends StatelessWidget {
       required this.onTap});
 
   @override
+  State<_ListPane> createState() => _ListPaneState();
+}
+
+class _ListPaneState extends State<_ListPane> {
+  // created once, so filter / sort changes don't re-subscribe to Firestore
+  late final Stream<List<Debtor>> _stream = Repo.i.debtors();
+  final _sc = ScrollController();
+  final _showTop = ValueNotifier<bool>(false);
+
+  _Filter _filter = _Filter.pending; // hide fully paid people by default
+  _Sort _sort = _Sort.id;
+
+  static const _hPad = 8.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _sc.addListener(() {
+      final show = _sc.hasClients && _sc.offset > 600;
+      if (show != _showTop.value) _showTop.value = show;
+    });
+  }
+
+  @override
+  void dispose() {
+    _sc.dispose();
+    _showTop.dispose();
+    super.dispose();
+  }
+
+  String _filterLabel(_Filter f) => switch (f) {
+        _Filter.pending => 'Pending',
+        _Filter.paid => 'Paid',
+        _Filter.all => 'All',
+      };
+
+  String _sortLabel(_Sort s) => switch (s) {
+        _Sort.id => 'By ID',
+        _Sort.name => 'By name',
+        _Sort.balance => 'Highest due first',
+      };
+
+  List<Debtor> _apply(List<Debtor> all) {
+    final q = widget.query.toLowerCase();
+    final items = all.where((d) {
+      final okFilter = switch (_filter) {
+        _Filter.pending => d.balance > 0,
+        _Filter.paid => d.balance <= 0,
+        _Filter.all => true,
+      };
+      final okQuery =
+          q.isEmpty || d.name.toLowerCase().contains(q) || '${d.id}'.contains(q);
+      return okFilter && okQuery;
+    }).toList();
+    switch (_sort) {
+      case _Sort.id:
+        items.sort((a, b) => a.id.compareTo(b.id));
+      case _Sort.name:
+        items.sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+      case _Sort.balance:
+        items.sort((a, b) => b.balance.compareTo(a.balance));
+    }
+    return items;
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(children: [
+      // ---- search ----
       Padding(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
         child: TextField(
-          onChanged: onQuery,
+          onChanged: widget.onQuery,
           decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
               hintText: 'Search name / ID',
@@ -102,69 +174,144 @@ class _ListPane extends StatelessWidget {
               isDense: true),
         ),
       ),
+      // ---- filter chips + sort menu ----
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (final f in _Filter.values)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(_filterLabel(f)),
+                      selected: _filter == f,
+                      onSelected: (_) => setState(() => _filter = f),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+          PopupMenuButton<_Sort>(
+            tooltip: 'Sort',
+            icon: const Icon(Icons.sort),
+            initialValue: _sort,
+            onSelected: (s) => setState(() => _sort = s),
+            itemBuilder: (_) => [
+              for (final s in _Sort.values)
+                PopupMenuItem(value: s, child: Text(_sortLabel(s))),
+            ],
+          ),
+        ]),
+      ),
       Expanded(
         child: StreamBuilder<List<Debtor>>(
-          stream: Repo.i.debtors(),
+          stream: _stream,
           builder: (context, snap) {
+            if (snap.hasError) return Center(child: Text('${snap.error}'));
             if (!snap.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
-            final q = query.toLowerCase();
-            final items = snap.data!
-                .where((d) =>
-                    q.isEmpty ||
-                    d.name.toLowerCase().contains(q) ||
-                    '${d.id}'.contains(q))
-                .toList();
-            return ListView(
-              // extra bottom space so the FAB never covers the last row
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
-              children: [
-                Table(
-                  border: TableBorder.all(color: Colors.grey.shade400),
-                  columnWidths: const {
-                    0: FixedColumnWidth(50), // எண்
-                    1: FlexColumnWidth(1.6), // name
-                    2: FlexColumnWidth(1), // total
-                    3: FlexColumnWidth(1), // due
-                  },
-                  children: [
-                    _row(const [S.no, S.name, S.total, S.due], header: true),
-                    for (final d in items)
-                      _row(
-                        [
-                          '${d.id}',
-                          d.name,
-                          money.format(d.principal),
-                          money.format(d.balance),
-                        ],
-                        // பாக்கி is 0 -> fully paid: grey, like a disabled row
-                        paid: d.balance <= 0,
-                        selected: d.id == selected,
-                        onTap: () => onTap(d),
-                      ),
-                  ],
+            final items = _apply(snap.data!);
+            final due = items.fold(0.0, (a, d) => a + d.balance);
+
+            return Column(children: [
+              // ---- summary strip ----
+              Container(
+                width: double.infinity,
+                color: Colors.green.shade50,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Text(
+                  '${items.length} people  ·  ${S.due} ${money.format(due)}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-              ],
-            );
+              ),
+              // ---- sticky header (outside the scrolling list) ----
+              Padding(
+                padding: const EdgeInsets.fromLTRB(_hPad, 6, _hPad, 0),
+                child: _tableRow(const [S.no, S.name, S.total, S.due],
+                    header: true),
+              ),
+              // ---- lazy list: only visible rows are built ----
+              Expanded(
+                child: Stack(children: [
+                  items.isEmpty
+                      ? const Center(child: Text('No entries'))
+                      : Scrollbar(
+                          controller: _sc,
+                          thumbVisibility: true,
+                          interactive: true,
+                          child: ListView.builder(
+                            controller: _sc,
+                            // extra bottom space so the FAB never covers the last row
+                            padding:
+                                const EdgeInsets.fromLTRB(_hPad, 0, _hPad, 88),
+                            itemCount: items.length,
+                            itemBuilder: (_, i) {
+                              final d = items[i];
+                              return _tableRow(
+                                [
+                                  '${d.id}',
+                                  d.name,
+                                  money.format(d.principal),
+                                  money.format(d.balance),
+                                ],
+                                // பாக்கி is 0 -> fully paid: grey, like a disabled row
+                                paid: d.balance <= 0,
+                                selected: d.id == widget.selected,
+                                onTap: () => widget.onTap(d),
+                              );
+                            },
+                          ),
+                        ),
+                  // ---- back to top ----
+                  Positioned(
+                    left: 12,
+                    bottom: 16,
+                    child: ValueListenableBuilder<bool>(
+                      valueListenable: _showTop,
+                      builder: (_, show, _) => show
+                          ? FloatingActionButton.small(
+                              heroTag: 'list_top',
+                              tooltip: 'Back to top',
+                              onPressed: () => _sc.animateTo(0,
+                                  duration: const Duration(milliseconds: 300),
+                                  curve: Curves.easeOut),
+                              child: const Icon(Icons.keyboard_arrow_up),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ),
+                ]),
+              ),
+            ]);
           },
         ),
       ),
     ]);
   }
 
-  TableRow _row(List<String> c,
+  /// One bordered row (header or data), same look as the Monthly list table.
+  Widget _tableRow(List<String> c,
       {bool header = false,
       bool paid = false,
       bool selected = false,
       VoidCallback? onTap}) {
+    final line = BorderSide(color: Colors.grey.shade400);
     final grey = Colors.grey.shade600;
 
-    Widget cell(String t, {bool right = false, bool due = false}) {
-      final w = Padding(
+    Widget cell(String t,
+        {bool right = false, bool due = false, bool last = false}) {
+      return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        decoration:
+            BoxDecoration(border: last ? null : Border(right: line)),
         child: Text(
           t,
+          maxLines: 1,
           overflow: TextOverflow.ellipsis,
           textAlign: right ? TextAlign.right : TextAlign.left,
           style: TextStyle(
@@ -173,10 +320,9 @@ class _ListPane extends StatelessWidget {
           ),
         ),
       );
-      return onTap == null ? w : InkWell(onTap: onTap, child: w);
     }
 
-    return TableRow(
+    final row = Container(
       decoration: BoxDecoration(
         color: header
             ? Colors.green.shade100
@@ -185,13 +331,21 @@ class _ListPane extends StatelessWidget {
                 : paid
                     ? Colors.grey.shade300
                     : null,
+        border: Border(
+          left: line,
+          right: line,
+          bottom: line,
+          top: header ? line : BorderSide.none,
+        ),
       ),
-      children: [
-        cell(c[0]),
-        cell(c[1]),
-        cell(c[2], right: true),
-        cell(c[3], right: true, due: !header),
-      ],
+      child: Row(children: [
+        SizedBox(width: 50, child: cell(c[0])),
+        Expanded(flex: 16, child: cell(c[1])),
+        Expanded(flex: 10, child: cell(c[2], right: true)),
+        Expanded(
+            flex: 10, child: cell(c[3], right: true, due: !header, last: true)),
+      ]),
     );
+    return onTap == null ? row : InkWell(onTap: onTap, child: row);
   }
 }
