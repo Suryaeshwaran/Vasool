@@ -210,15 +210,15 @@ class _AddScreenState extends State<AddScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(children: [
-                      _row(S.brokerage, money.format(_b)),
-                      _row(S.threeMonthInterest,
-                          money.format(Calc.interest(_p))),
                       _row(S.received,
                           money.format(widget.editing?.received ?? 0)),
                       _row(
                           S.pendingAmount,
                           money.format(Calc.balance(
-                              _p, widget.editing?.received ?? 0))),
+                              _p, widget.editing?.received ?? 0))),    
+                      _row(S.threeMonthInterest,
+                          money.format(Calc.interest(_p))),
+                      _row(S.brokerage, money.format(_b)),        
                     ]),
                   ),
                 ),
