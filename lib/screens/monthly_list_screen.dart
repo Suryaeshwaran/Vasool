@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/monthly_repo.dart';
 import '../models/monthly_loan.dart';
 import '../strings.dart';
+import 'add_monthly_screen.dart';
 import 'home_screen.dart' show money;
 import 'monthly_details_screen.dart';
 
@@ -47,6 +48,12 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('List (Monthly)')),
+      floatingActionButton: FloatingActionButton(
+        tooltip: 'Add New (Monthly)',
+        onPressed: () => Navigator.push(context,
+            MaterialPageRoute(builder: (_) => const AddMonthlyScreen())),
+        child: const Icon(Icons.add),
+      ),
       body: LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 720;
         final listPane = _listPane(wide);
@@ -97,7 +104,8 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
               return const Center(child: Text('No entries'));
             }
             return ListView(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 16),
+              // extra bottom space so the FAB never covers the last row
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
               children: [
                 // Excel-like table: பெயர், மொத்த, பாக்கி
                 Table(
@@ -109,7 +117,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
                     3: FlexColumnWidth(1),
                   },
                   children: [
-                    _row(const ['N', S.name, S.total, S.due], header: true),
+                    _row(const [S.no, S.name, S.total, S.due], header: true),
                     for (var i = 0; i < items.length; i++)
                       _row(
                         [

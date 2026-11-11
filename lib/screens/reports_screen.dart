@@ -106,12 +106,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
         list.fold(0.0, (a, d) => a + f(d));
     final tiles = <(String, String)>[
       (S.totalAmount, money.format(sum((d) => d.principal))),
-      (S.totalPersons, '${list.length}'),
-      (S.interest, money.format(sum((d) => d.interest))),
       (S.received, money.format(sum((d) => d.received))),
-      (S.pendingPersons, '${list.where((d) => d.balance > 0).length}'),
-      (S.brokerage, money.format(sum((d) => d.brokerage))),
       (S.balance, money.format(sum((d) => d.balance))),
+      (S.interest, money.format(sum((d) => d.interest))),
+      (S.brokerage, money.format(sum((d) => d.brokerage))),
+      (S.totalPersons, '${list.length}'),
+      (S.pendingPersons, '${list.where((d) => d.balance > 0).length}'),
     ];
     const gap = 12.0;
     return Container(
@@ -188,12 +188,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
       border: TableBorder.all(color: Colors.grey.shade400),
       columnWidths: const {
         0: FixedColumnWidth(56), // ID
-        1: FlexColumnWidth(1.4), // name
+        1: FlexColumnWidth(2), // name
         2: FlexColumnWidth(1.2), // total amount
         3: FlexColumnWidth(1), // interest
       },
       children: [
-        _tr(const ['ID', S.name, S.totalAmount, S.interest],
+        _tr(const [S.no, S.name, S.totalAmount, S.interest],
             bold: true, bg: Colors.green.shade100),
         for (final d in rows)
           _tr([
@@ -211,13 +211,27 @@ class _ReportsScreenState extends State<ReportsScreen> {
   TableRow _tr(List<String> c,
       {bool bold = false, Color? bg, Color? fg}) {
     Widget cell(String t, {bool right = false}) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          child: Text(
-            t,
-            textAlign: right ? TextAlign.right : TextAlign.left,
-            style: TextStyle(
-                fontWeight: bold ? FontWeight.bold : null, color: fg),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          child: right
+              // amounts / headers: never split inside a word; the header
+              // breaks only at the space (மொத்த / தொகை), shrink only if
+              // a single word is still too wide
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    bold ? t.replaceAll(' ', '\n') : t,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                        fontWeight: bold ? FontWeight.bold : null,
+                        color: fg),
+                  ),
+                )
+              : Text(
+                  t,
+                  style: TextStyle(
+                      fontWeight: bold ? FontWeight.bold : null, color: fg),
+                ),
         );
     return TableRow(
       decoration: BoxDecoration(color: bg),

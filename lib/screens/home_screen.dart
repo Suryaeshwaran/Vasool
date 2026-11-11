@@ -36,11 +36,27 @@ Future<void> _confirmLogout(BuildContext context) async {
   if (ok == true) await Repo.i.signOut();
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  // Dashboard is hidden by default.
+  bool _showStats = false;
 
   void _open(BuildContext context, Widget screen) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+
+  ButtonStyle get _bigButtonStyle => FilledButton.styleFrom(
+        backgroundColor: Colors.green.shade900,
+        foregroundColor: Colors.white,
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        shape:
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -75,9 +91,6 @@ class HomeScreen extends StatelessWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              // ---------------- Dashboard ----------------
-              const _Dashboard(),
-              const SizedBox(height: 20),
               // ---------------- Daily ----------------
               const _SectionDivider('Daily-DL'),
               const SizedBox(height: 12),
@@ -145,13 +158,7 @@ class HomeScreen extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.green.shade900,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
-                  ),
+                  style: _bigButtonStyle,
                   onPressed: () => _open(context, const StatementScreen()),
                   child: const Text('Statement',
                       textAlign: TextAlign.center,
@@ -161,6 +168,25 @@ class HomeScreen extends StatelessWidget {
                           fontWeight: FontWeight.w600)),
                 ),
               ),
+              const SizedBox(height: 12),
+              // ---------------- Show / Hide Stats ----------------
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: _bigButtonStyle,
+                  onPressed: () => setState(() => _showStats = !_showStats),
+                  child: Text(_showStats ? 'Hide Stats' : 'Show Stats',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600)),
+                ),
+              ),
+              if (_showStats) ...[
+                const SizedBox(height: 12),
+                const _Dashboard(),
+              ],
             ],
           ),
         ),
@@ -261,17 +287,13 @@ class _DashboardState extends State<_Dashboard> {
               // முதலீட்டுத் தொகை: keyed in by the user (edit icon at the end)
               ('முதலீட்டுத் தொகை', money.format(capital),
                   () => _editCapital(capital)),
-              (S.totalAmount, money.format(total), null),
-              // இருப்பு தொகை = முதலீட்டுத் தொகை - மொத்த தொகை
-              ('இருப்பு தொகை', money.format(capital - total), null),
+              // சுழற்சி தொகை (formerly மொத்த தொகை)
+              ('சுழற்சி தொகை', money.format(total), null),
+              // கையிருப்பு தொகை = முதலீட்டுத் தொகை - சுழற்சி தொகை
+              ('கையிருப்பு தொகை', money.format(capital - total), null),
               (S.interest,
                   money.format(
                       dSum((x) => x.interest) + mSum((x) => x.collected)),
-                  null),
-              (S.brokerage, money.format(dSum((x) => x.brokerage)), null),
-              (S.totalPersons, '${daily.length + monthly.length}', null),
-              (S.pendingPersons,
-                  '${daily.where((x) => x.balance > 0).length + monthly.length}',
                   null),
             ];
 

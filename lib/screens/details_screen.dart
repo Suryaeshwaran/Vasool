@@ -87,10 +87,10 @@ class DetailsView extends StatelessWidget {
                       _kv(S.name, d.name),
                       _kv(S.totalAmount, money.format(d.principal)),
                       _kv(S.threeMonthInterest, money.format(d.interest)),
-                      _kv(S.startDate, _fmt.format(d.start)),
-                      _kv(S.endDate, _fmt.format(d.end)),
                       _kv(S.received, money.format(d.received)),
                       _kv(S.pendingAmount, money.format(d.balance)),
+                      _kv(S.startDate, _fmt.format(d.start)),
+                      _kv(S.endDate, _fmt.format(d.end)),
                       // குறிப்பு: shown only when something is saved
                       if (d.note.trim().isNotEmpty) _kvLong('குறிப்பு', d.note),
                     ]),
@@ -158,7 +158,7 @@ class DetailsView extends StatelessWidget {
     }
 
     return TableRow(
-      decoration: BoxDecoration(color: header ? Colors.green.shade100 : bg),
+      decoration: BoxDecoration(color: header ? Colors.green.shade400 : bg),
       children: [
         cell(c[0]),
         cell(c[1]),

@@ -8,6 +8,7 @@ class S {
   static const brokerage = 'தரகு';
   static const balance = 'பாக்கி தொகை';
   static const name = 'பெயர்';
+  static const no = 'எண்';
   static const startDate = 'ஆரம்ப தேதி';
   static const endDate = 'முடிவு தேதி';
   static const threeMonthInterest = 'மூன்று மாத வட்டி';

@@ -174,7 +174,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
                     Expanded(
                       flex: 2,
                       child: DropdownButtonFormField<int>(
-                        value: _rate,
+                        initialValue: _rate,
                         decoration: const InputDecoration(
                             labelText: S.interest,
                             border: OutlineInputBorder()),

@@ -120,8 +120,8 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
         list.fold(0.0, (a, l) => a + f(l));
     final tiles = <(String, String)>[
       (S.totalAmount, money.format(sum((l) => l.principal))),
-      (S.totalPersons, '${list.length}'),
       ('மொத்த வட்டி', money.format(sum((l) => l.collected))),
+      (S.totalPersons, '${list.length}'),
     ];
     const gap = 12.0;
     return Container(
@@ -243,13 +243,27 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
   TableRow _tr(List<String> c,
       {bool bold = false, Color? bg, Color? fg}) {
     Widget cell(String t, {bool right = false}) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          child: Text(
-            t,
-            textAlign: right ? TextAlign.right : TextAlign.left,
-            style: TextStyle(
-                fontWeight: bold ? FontWeight.bold : null, color: fg),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          child: right
+              // amounts / headers: never split inside a word; the header
+              // breaks only at the space (மொத்த / தொகை), shrink only if
+              // a single word is still too wide
+              ? FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    bold ? t.replaceAll(' ', '\n') : t,
+                    textAlign: TextAlign.right,
+                    style: TextStyle(
+                        fontWeight: bold ? FontWeight.bold : null,
+                        color: fg),
+                  ),
+                )
+              : Text(
+                  t,
+                  style: TextStyle(
+                      fontWeight: bold ? FontWeight.bold : null, color: fg),
+                ),
         );
     return TableRow(
       decoration: BoxDecoration(color: bg),

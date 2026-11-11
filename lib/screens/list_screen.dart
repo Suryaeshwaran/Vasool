@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../data/repo.dart';
 import '../models/debtor.dart';
 import '../strings.dart';
+import 'add_screen.dart';
 import 'details_screen.dart';
 import 'home_screen.dart' show money;
 
@@ -20,6 +21,12 @@ class _ListScreenState extends State<ListScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text(S.list)),
+      floatingActionButton: FloatingActionButton(
+        tooltip: S.addNew,
+        onPressed: () => Navigator.push(
+            context, MaterialPageRoute(builder: (_) => const AddScreen())),
+        child: const Icon(Icons.add),
+      ),
       body: LayoutBuilder(builder: (context, c) {
         final wide = c.maxWidth >= 720;
         final listPane = _ListPane(
@@ -95,16 +102,6 @@ class _ListPane extends StatelessWidget {
               isDense: true),
         ),
       ),
-      Container(
-        color: Colors.green.shade50,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: const Row(children: [
-          SizedBox(width: 50, child: Text('ID', style: _h)),
-          Expanded(child: Text(S.name, style: _h)),
-          SizedBox(width: 90, child: Text(S.total, style: _h, textAlign: TextAlign.right)),
-          SizedBox(width: 90, child: Text(S.due, style: _h, textAlign: TextAlign.right)),
-        ]),
-      ),
       Expanded(
         child: StreamBuilder<List<Debtor>>(
           stream: Repo.i.debtors(),
@@ -119,45 +116,82 @@ class _ListPane extends StatelessWidget {
                     d.name.toLowerCase().contains(q) ||
                     '${d.id}'.contains(q))
                 .toList();
-            return ListView.separated(
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (_, i) {
-                final d = items[i];
-                // பாக்கி is 0 -> fully paid: grey, like a disabled row
-                final paid = d.balance <= 0;
-                final grey = Colors.grey.shade600;
-                final dim = paid ? TextStyle(color: grey) : null;
-                return ListTile(
-                  selected: d.id == selected,
-                  selectedTileColor: Colors.green.shade50,
-                  tileColor: paid ? Colors.grey.shade300 : null,
-                  onTap: () => onTap(d),
-                  title: Row(children: [
-                    SizedBox(width: 50, child: Text('${d.id}', style: dim)),
-                    Expanded(
-                        child: Text(d.name,
-                            overflow: TextOverflow.ellipsis, style: dim)),
-                    SizedBox(
-                        width: 90,
-                        child: Text(money.format(d.principal),
-                            textAlign: TextAlign.right, style: dim)),
-                    SizedBox(
-                        width: 90,
-                        child: Text(money.format(d.balance),
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                color: paid ? grey : Colors.red.shade700))),
-                  ]),
-                );
-              },
+            return ListView(
+              // extra bottom space so the FAB never covers the last row
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
+              children: [
+                Table(
+                  border: TableBorder.all(color: Colors.grey.shade400),
+                  columnWidths: const {
+                    0: FixedColumnWidth(50), // எண்
+                    1: FlexColumnWidth(1.6), // name
+                    2: FlexColumnWidth(1), // total
+                    3: FlexColumnWidth(1), // due
+                  },
+                  children: [
+                    _row(const [S.no, S.name, S.total, S.due], header: true),
+                    for (final d in items)
+                      _row(
+                        [
+                          '${d.id}',
+                          d.name,
+                          money.format(d.principal),
+                          money.format(d.balance),
+                        ],
+                        // பாக்கி is 0 -> fully paid: grey, like a disabled row
+                        paid: d.balance <= 0,
+                        selected: d.id == selected,
+                        onTap: () => onTap(d),
+                      ),
+                  ],
+                ),
+              ],
             );
           },
         ),
       ),
     ]);
   }
-}
 
-const _h = TextStyle(fontWeight: FontWeight.bold);
+  TableRow _row(List<String> c,
+      {bool header = false,
+      bool paid = false,
+      bool selected = false,
+      VoidCallback? onTap}) {
+    final grey = Colors.grey.shade600;
+
+    Widget cell(String t, {bool right = false, bool due = false}) {
+      final w = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        child: Text(
+          t,
+          overflow: TextOverflow.ellipsis,
+          textAlign: right ? TextAlign.right : TextAlign.left,
+          style: TextStyle(
+            fontWeight: (header || due) ? FontWeight.bold : null,
+            color: paid ? grey : (due ? Colors.red.shade700 : null),
+          ),
+        ),
+      );
+      return onTap == null ? w : InkWell(onTap: onTap, child: w);
+    }
+
+    return TableRow(
+      decoration: BoxDecoration(
+        color: header
+            ? Colors.green.shade100
+            : selected
+                ? Colors.green.shade50
+                : paid
+                    ? Colors.grey.shade300
+                    : null,
+      ),
+      children: [
+        cell(c[0]),
+        cell(c[1]),
+        cell(c[2], right: true),
+        cell(c[3], right: true, due: !header),
+      ],
+    );
+  }
+}
