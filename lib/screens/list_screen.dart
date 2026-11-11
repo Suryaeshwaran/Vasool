@@ -47,7 +47,7 @@ class _ListScreenState extends State<ListScreen> {
                               title: StreamBuilder<Debtor?>(
                                 stream: nameStream,
                                 builder: (_, s) => Text(
-                                    '${d.id}  ${s.data?.name ?? d.name}'),
+                                    '${d.id} - ${s.data?.name ?? d.name}'),
                               ),
                             ),
                             body: DetailsView(
