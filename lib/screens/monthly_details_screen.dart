@@ -62,11 +62,10 @@ class MonthlyDetailsView extends StatelessWidget {
                     padding: const EdgeInsets.all(12),
                     child: Column(children: [
                       _kv(S.name, l.name),
-                      _kv(S.totalAmount, money.format(l.principal)),
                       _kv(S.startDate, _fmt.format(l.start)),
-                      _kv(S.interest, '${l.rate} %'),
-                      _kv('மாத வட்டி', money.format(l.interest)),
-                      _kv(S.pendingAmount, money.format(l.balance)),
+                      _kv(S.totalAmount, money.format(l.principal)),
+                      // rate shown with the label, e.g. மாத வட்டி (2 %)
+                      _kv('மாத வட்டி (${l.rate} %)', money.format(l.interest)),
                       _kv('மொத்த வட்டி', money.format(l.collected)),
                     ]),
                   ),
@@ -127,13 +126,17 @@ class MonthlyDetailsView extends StatelessWidget {
         ),
       );
 
+  /// Header cells are centred; data cells keep their alignment
+  /// (date left, amount right).
   static TableRow _row(List<String> c,
       {bool header = false, VoidCallback? onDelete}) {
     Widget cell(String t, {bool right = false}) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
           child: Text(
             t,
-            textAlign: right ? TextAlign.right : TextAlign.left,
+            textAlign: header
+                ? TextAlign.center
+                : (right ? TextAlign.right : TextAlign.left),
             style: TextStyle(fontWeight: header ? FontWeight.bold : null),
           ),
         );
