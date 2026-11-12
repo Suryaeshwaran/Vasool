@@ -112,6 +112,8 @@ class _ListPaneState extends State<_ListPane> {
 
   static const _hPad = 8.0;
   static const _noColWidth = 64.0; // S.No column (wide enough for its title)
+  static const _pageSize = 50; // records shown per page
+  int _page = 0; // 0 = 1-50, 1 = 51-100, ...
 
   @override
   void initState() {
@@ -120,6 +122,19 @@ class _ListPaneState extends State<_ListPane> {
       final show = _sc.hasClients && _sc.offset > 600;
       if (show != _showTop.value) _showTop.value = show;
     });
+  }
+
+  @override
+  void didUpdateWidget(covariant _ListPane old) {
+    super.didUpdateWidget(old);
+    // a new search text starts again from the first page
+    if (old.query != widget.query) _page = 0;
+  }
+
+  /// Back to the first page (used when filter / sort change).
+  void _resetPage() {
+    _page = 0;
+    if (_sc.hasClients) _sc.jumpTo(0);
   }
 
   @override
@@ -194,7 +209,10 @@ class _ListPaneState extends State<_ListPane> {
                     child: ChoiceChip(
                       label: Text(_filterLabel(f)),
                       selected: _filter == f,
-                      onSelected: (_) => setState(() => _filter = f),
+                      onSelected: (_) => setState(() {
+                        _filter = f;
+                        _resetPage();
+                      }),
                     ),
                   ),
               ]),
@@ -204,7 +222,10 @@ class _ListPaneState extends State<_ListPane> {
             tooltip: 'Sort',
             icon: const Icon(Icons.sort),
             initialValue: _sort,
-            onSelected: (s) => setState(() => _sort = s),
+            onSelected: (s) => setState(() {
+              _sort = s;
+              _resetPage();
+            }),
             itemBuilder: (_) => [
               for (final s in _Sort.values)
                 PopupMenuItem(value: s, child: Text(_sortLabel(s))),
@@ -220,8 +241,16 @@ class _ListPaneState extends State<_ListPane> {
             if (!snap.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
-            final items = _apply(snap.data!);
-            final due = items.fold(0.0, (a, d) => a + d.balance);
+            final filtered = _apply(snap.data!);
+            // totals always cover the whole filtered list
+            final due = filtered.fold(0.0, (a, d) => a + d.balance);
+
+            // ---- paging: 50 per page, range chips only when > 50 ----
+            final pages = (filtered.length / _pageSize).ceil();
+            final page = _page >= pages ? (pages == 0 ? 0 : pages - 1) : _page;
+            final start = page * _pageSize;
+            final end = (start + _pageSize).clamp(0, filtered.length);
+            final items = filtered.sublist(start, end);
 
             return Column(children: [
               // ---- summary strip ----
@@ -231,10 +260,42 @@ class _ListPaneState extends State<_ListPane> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Text(
-                  '${items.length} people  ·  ${S.due} ${money.format(due)}',
+                  '${filtered.length} people  ·  ${S.due} ${money.format(due)}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
+              // ---- "List:" range chips (hidden when 50 or fewer records) ----
+              if (filtered.length > _pageSize)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: Row(children: [
+                    const Padding(
+                      padding: EdgeInsets.only(right: 8),
+                      child: Text('List:',
+                          style: TextStyle(fontWeight: FontWeight.w600)),
+                    ),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(children: [
+                          for (var p = 0; p < pages; p++)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8),
+                              child: ChoiceChip(
+                                label: Text(
+                                    '${p * _pageSize + 1}-${((p + 1) * _pageSize).clamp(0, filtered.length)}'),
+                                selected: page == p,
+                                onSelected: (_) => setState(() {
+                                  _page = p;
+                                  if (_sc.hasClients) _sc.jumpTo(0);
+                                }),
+                              ),
+                            ),
+                        ]),
+                      ),
+                    ),
+                  ]),
+                ),
               // ---- sticky header (outside the scrolling list) ----
               Padding(
                 padding: const EdgeInsets.fromLTRB(_hPad, 6, _hPad, 0),
