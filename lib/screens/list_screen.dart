@@ -7,14 +7,16 @@ import 'details_screen.dart';
 import 'home_screen.dart' show money;
 
 class ListScreen extends StatefulWidget {
-  const ListScreen({super.key});
+  /// Person to show in the right pane on tablets (e.g. from Pending DL).
+  final int? initialSelected;
+  const ListScreen({super.key, this.initialSelected});
 
   @override
   State<ListScreen> createState() => _ListScreenState();
 }
 
 class _ListScreenState extends State<ListScreen> {
-  int? _selected; // used on tablets (master-detail)
+  late int? _selected = widget.initialSelected; // used on tablets (master-detail)
   String _q = '';
 
   // width of the left list panel on tablets
@@ -310,9 +312,12 @@ class _ListPaneState extends State<_ListPane> {
     final grey = Colors.grey.shade600;
 
     Widget cell(String t,
-        {bool right = false, bool due = false, bool last = false}) {
+        {bool right = false,
+        bool due = false,
+        bool last = false,
+        bool center = false}) {
       return Container(
-        alignment: header ? Alignment.center : null,
+        alignment: (header || center) ? Alignment.center : null,
         padding: EdgeInsets.symmetric(
             horizontal: header ? 6 : 10, vertical: 12),
         decoration:
@@ -323,7 +328,7 @@ class _ListPaneState extends State<_ListPane> {
           maxLines: header ? 2 : 1,
           softWrap: header,
           overflow: header ? TextOverflow.visible : TextOverflow.ellipsis,
-          textAlign: header
+          textAlign: (header || center)
               ? TextAlign.center
               : (right ? TextAlign.right : TextAlign.left),
           style: TextStyle(
@@ -339,7 +344,7 @@ class _ListPaneState extends State<_ListPane> {
       crossAxisAlignment:
           header ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
       children: [
-        SizedBox(width: _noColWidth, child: cell(c[0])),
+        SizedBox(width: _noColWidth, child: cell(c[0], center: true)),
         Expanded(flex: 16, child: cell(c[1])),
         Expanded(flex: 10, child: cell(c[2], right: true)),
         Expanded(

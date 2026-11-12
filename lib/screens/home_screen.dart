@@ -11,6 +11,7 @@ import 'add_screen.dart';
 import 'list_screen.dart';
 import 'monthly_list_screen.dart';
 import 'monthly_reports_screen.dart';
+import 'pending_dl_screen.dart';
 import 'reports_screen.dart';
 import 'reset_counter_screen.dart';
 import 'statement_screen.dart';
@@ -154,6 +155,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
               const SizedBox(height: 28),
+              // ---------------- Pending DL ----------------
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: _bigButtonStyle,
+                  onPressed: () => _open(context, const PendingDlScreen()),
+                  child: const Text('Pending DL',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600)),
+                ),
+              ),
+              const SizedBox(height: 12),
               // ---------------- Statement ----------------
               SizedBox(
                 width: double.infinity,
