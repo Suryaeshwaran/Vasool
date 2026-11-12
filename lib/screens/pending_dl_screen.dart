@@ -62,7 +62,7 @@ class _PendingDlScreenState extends State<PendingDlScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Pending DL')),
+      appBar: AppBar(title: const Text('Outstanding Amounts')),
       body: StreamBuilder<List<Debtor>>(
         stream: _stream,
         builder: (context, snap) {
@@ -92,7 +92,7 @@ class _PendingDlScreenState extends State<PendingDlScreen> {
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: Text(
                     '${items.length} people  ·  ${S.due} ${money.format(due)}',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
                   ),
                 ),
                 Expanded(
