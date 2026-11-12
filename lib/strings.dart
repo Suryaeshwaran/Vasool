@@ -27,4 +27,5 @@ class S {
   static const addNew = 'Add New';
   static const list = 'List';
   static const save = 'Save';
+  static const person = 'நபர்';
 }

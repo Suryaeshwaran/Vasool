@@ -260,7 +260,7 @@ class _ListPaneState extends State<_ListPane> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Text(
-                  '${filtered.length} people  ·  ${S.due} ${money.format(due)}',
+                  '${S.person} : ${filtered.length}   ·  ${S.due} ${money.format(due)}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
