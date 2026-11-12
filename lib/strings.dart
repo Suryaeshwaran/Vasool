@@ -16,7 +16,7 @@ class S {
   static const date = 'தேதி';
   static const credit = 'வரவு';
   static const due = 'பாக்கி';
-  static const total = 'மொத்த';
+  static const total = 'மொத்தம்';
   static const addNew = 'Add New';
   static const list = 'List';
   static const save = 'Save';

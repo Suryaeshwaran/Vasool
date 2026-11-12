@@ -17,6 +17,9 @@ class _ListScreenState extends State<ListScreen> {
   int? _selected; // used on tablets (master-detail)
   String _q = '';
 
+  // width of the left list panel on tablets
+  static const double _leftPaneWidth = 480;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -60,7 +63,7 @@ class _ListScreenState extends State<ListScreen> {
         );
         if (!wide) return listPane;
         return Row(children: [
-          SizedBox(width: 380, child: listPane),
+          SizedBox(width: _leftPaneWidth, child: listPane),
           const VerticalDivider(width: 1),
           Expanded(
             child: _selected == null
@@ -106,6 +109,7 @@ class _ListPaneState extends State<_ListPane> {
   _Sort _sort = _Sort.id;
 
   static const _hPad = 8.0;
+  static const _noColWidth = 64.0; // S.No column (wide enough for its title)
 
   @override
   void initState() {
@@ -295,6 +299,8 @@ class _ListPaneState extends State<_ListPane> {
   }
 
   /// One bordered row (header or data), same look as the Monthly list table.
+  /// Header cells are centred and may wrap onto a second line at word
+  /// boundaries (e.g. "மொத்த" / "தொகை") - words are never split mid-letter.
   Widget _tableRow(List<String> c,
       {bool header = false,
       bool paid = false,
@@ -306,14 +312,20 @@ class _ListPaneState extends State<_ListPane> {
     Widget cell(String t,
         {bool right = false, bool due = false, bool last = false}) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        alignment: header ? Alignment.center : null,
+        padding: EdgeInsets.symmetric(
+            horizontal: header ? 6 : 10, vertical: 12),
         decoration:
             BoxDecoration(border: last ? null : Border(right: line)),
         child: Text(
           t,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          textAlign: right ? TextAlign.right : TextAlign.left,
+          // header: wrap at spaces (max 2 lines); data rows stay single line
+          maxLines: header ? 2 : 1,
+          softWrap: header,
+          overflow: header ? TextOverflow.visible : TextOverflow.ellipsis,
+          textAlign: header
+              ? TextAlign.center
+              : (right ? TextAlign.right : TextAlign.left),
           style: TextStyle(
             fontWeight: (header || due) ? FontWeight.bold : null,
             color: paid ? grey : (due ? Colors.red.shade700 : null),
@@ -321,6 +333,19 @@ class _ListPaneState extends State<_ListPane> {
         ),
       );
     }
+
+    final cells = Row(
+      // header: stretch so column borders span the full (possibly 2-line) height
+      crossAxisAlignment:
+          header ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
+      children: [
+        SizedBox(width: _noColWidth, child: cell(c[0])),
+        Expanded(flex: 16, child: cell(c[1])),
+        Expanded(flex: 10, child: cell(c[2], right: true)),
+        Expanded(
+            flex: 10, child: cell(c[3], right: true, due: !header, last: true)),
+      ],
+    );
 
     final row = Container(
       decoration: BoxDecoration(
@@ -338,13 +363,7 @@ class _ListPaneState extends State<_ListPane> {
           top: header ? line : BorderSide.none,
         ),
       ),
-      child: Row(children: [
-        SizedBox(width: 50, child: cell(c[0])),
-        Expanded(flex: 16, child: cell(c[1])),
-        Expanded(flex: 10, child: cell(c[2], right: true)),
-        Expanded(
-            flex: 10, child: cell(c[3], right: true, due: !header, last: true)),
-      ]),
+      child: header ? IntrinsicHeight(child: cells) : cells,
     );
     return onTap == null ? row : InkWell(onTap: onTap, child: row);
   }
