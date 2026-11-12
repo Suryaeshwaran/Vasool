@@ -315,7 +315,8 @@ class _ListPaneState extends State<_ListPane> {
         {bool right = false,
         bool due = false,
         bool last = false,
-        bool center = false}) {
+        bool center = false,
+        bool small = false}) {
       return Container(
         alignment: (header || center) ? Alignment.center : null,
         padding: EdgeInsets.symmetric(
@@ -332,6 +333,8 @@ class _ListPaneState extends State<_ListPane> {
               ? TextAlign.center
               : (right ? TextAlign.right : TextAlign.left),
           style: TextStyle(
+            // smaller headers fit phones better; S.total one size smaller
+            fontSize: header ? (small ? 11 : 12) : null,
             fontWeight: (header || due) ? FontWeight.bold : null,
             color: paid ? grey : (due ? Colors.red.shade700 : null),
           ),
@@ -346,7 +349,7 @@ class _ListPaneState extends State<_ListPane> {
       children: [
         SizedBox(width: _noColWidth, child: cell(c[0], center: true)),
         Expanded(flex: 16, child: cell(c[1])),
-        Expanded(flex: 10, child: cell(c[2], right: true)),
+        Expanded(flex: 10, child: cell(c[2], right: true, small: true)),
         Expanded(
             flex: 10, child: cell(c[3], right: true, due: !header, last: true)),
       ],

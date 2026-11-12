@@ -150,7 +150,10 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
   TableRow _row(List<String> c,
       {bool header = false, bool selected = false, VoidCallback? onTap}) {
     Widget cell(String t,
-        {bool right = false, bool red = false, bool center = false}) {
+        {bool right = false,
+        bool red = false,
+        bool center = false,
+        bool small = false}) {
       final w = Padding(
         padding: EdgeInsets.symmetric(horizontal: header ? 6 : 10, vertical: 12),
         child: Text(
@@ -162,6 +165,8 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
               ? TextAlign.center
               : (right ? TextAlign.right : TextAlign.left),
           style: TextStyle(
+            // smaller headers fit phones better; S.total one size smaller
+            fontSize: header ? (small ? 11 : 12) : null,
             fontWeight: (header || red) ? FontWeight.bold : null,
             color: red ? Colors.red.shade700 : null,
           ),
@@ -179,7 +184,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
       children: [
         cell(c[0], center: true),
         cell(c[1]),
-        cell(c[2], right: true),
+        cell(c[2], right: true, small: true),
         cell(c[3], right: true, red: !header),
       ],
     );
