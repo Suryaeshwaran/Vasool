@@ -224,14 +224,16 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
 
     return Table(
       border: TableBorder.all(color: Colors.grey.shade400),
+      // header may be two lines tall: keep every cell vertically centred
+      defaultVerticalAlignment: TableCellVerticalAlignment.middle,
       columnWidths: const {
         0: FlexColumnWidth(1.6), // name
         1: FlexColumnWidth(1.2), // total amount
         2: FlexColumnWidth(1), // interest
       },
       children: [
-        _tr(const [S.name, S.totalAmount, S.interest],
-            bold: true, bg: Colors.green.shade100),
+        _tr(const [S.name, S.total, S.interest],
+            bold: true, header: true, bg: Colors.green.shade100),
         for (final l in rows)
           _tr([l.name, money.format(l.principal), money.format(l.interest)]),
         _tr(['மொத்தம்', money.format(sumP), money.format(sumI)],
@@ -241,36 +243,40 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
   }
 
   TableRow _tr(List<String> c,
-      {bool bold = false, Color? bg, Color? fg}) {
-    Widget cell(String t, {bool right = false}) => Padding(
+      {bool bold = false, bool header = false, Color? bg, Color? fg}) {
+    final style =
+        TextStyle(fontWeight: bold ? FontWeight.bold : null, color: fg);
+
+    // name column: header centred, data left as before
+    Widget nameCell(String t) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
-          child: right
-              // amounts / headers: never split inside a word; the header
-              // breaks only at the space (மொத்த / தொகை), shrink only if
-              // a single word is still too wide
-              ? FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerRight,
-                  child: Text(
-                    bold ? t.replaceAll(' ', '\n') : t,
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                        fontWeight: bold ? FontWeight.bold : null,
-                        color: fg),
-                  ),
-                )
-              : Text(
-                  t,
-                  style: TextStyle(
-                      fontWeight: bold ? FontWeight.bold : null, color: fg),
-                ),
+          child: Text(t,
+              textAlign: header ? TextAlign.center : TextAlign.start,
+              style: style),
         );
+
+    // amount columns: header centred, data right as before.
+    // never split inside a word; the header breaks only at the space
+    // (மொத்த / தொகை), shrink only if a single word is still too wide
+    Widget amountCell(String t) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: header ? Alignment.center : Alignment.centerRight,
+            child: Text(
+              bold ? t.replaceAll(' ', '\n') : t,
+              textAlign: header ? TextAlign.center : TextAlign.right,
+              style: style,
+            ),
+          ),
+        );
+
     return TableRow(
       decoration: BoxDecoration(color: bg),
       children: [
-        cell(c[0]),
-        cell(c[1], right: true),
-        cell(c[2], right: true),
+        nameCell(c[0]),
+        amountCell(c[1]),
+        amountCell(c[2]),
       ],
     );
   }
