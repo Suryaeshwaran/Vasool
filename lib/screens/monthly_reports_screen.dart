@@ -120,7 +120,7 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
         list.fold(0.0, (a, l) => a + f(l));
     final tiles = <(String, String)>[
       (S.totalAmount, money.format(sum((l) => l.principal))),
-      ('மொத்த வட்டி', money.format(sum((l) => l.collected))),
+      (S.totalInterest, money.format(sum((l) => l.collected))),
       (S.totalPersons, '${list.length}'),
     ];
     const gap = 12.0;
@@ -236,7 +236,7 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
             bold: true, header: true, bg: Colors.green.shade100),
         for (final l in rows)
           _tr([l.name, money.format(l.principal), money.format(l.interest)]),
-        _tr(['மொத்தம்', money.format(sumP), money.format(sumI)],
+        _tr([S.total, money.format(sumP), money.format(sumI)],
             bold: true, bg: Colors.green.shade900, fg: Colors.white),
       ],
     );

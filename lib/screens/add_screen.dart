@@ -201,7 +201,7 @@ class _AddScreenState extends State<AddScreen> {
                   maxLines: 4,
                   textCapitalization: TextCapitalization.sentences,
                   decoration: const InputDecoration(
-                      labelText: 'குறிப்பு',
+                      labelText: S.note,
                       alignLabelWithHint: true,
                       border: OutlineInputBorder()),
                 ),

@@ -189,7 +189,7 @@ class _StatementScreenState extends State<StatementScreen> {
             bold: true, bg: Colors.green.shade100),
         _tr(['Daily-DL', money.format(_dP), money.format(_dI)]),
         _tr(['Monthly', money.format(_mP), money.format(_mI)]),
-        _tr(['மொத்தம்', money.format(totP), money.format(totI)],
+        _tr([S.total, money.format(totP), money.format(totI)],
             bold: true, bg: Colors.green.shade50),
       ],
     );

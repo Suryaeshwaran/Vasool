@@ -195,7 +195,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('மாத வட்டி ($_rate %)'),
+                        Text('${S.monthlyInterest} ($_rate %)'),
                         Text(money.format(Calc.monthlyInterest(_p, _rate)),
                             style:
                                 const TextStyle(fontWeight: FontWeight.bold)),

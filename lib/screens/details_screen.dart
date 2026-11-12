@@ -92,7 +92,7 @@ class DetailsView extends StatelessWidget {
                       _kv(S.startDate, _fmt.format(d.start)),
                       _kv(S.endDate, _fmt.format(d.end)),
                       // குறிப்பு: shown only when something is saved
-                      if (d.note.trim().isNotEmpty) _kvLong('குறிப்பு', d.note),
+                      if (d.note.trim().isNotEmpty) _kvLong(S.note, d.note),
                     ]),
                   ),
                 ),

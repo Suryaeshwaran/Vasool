@@ -65,8 +65,8 @@ class MonthlyDetailsView extends StatelessWidget {
                       _kv(S.startDate, _fmt.format(l.start)),
                       _kv(S.totalAmount, money.format(l.principal)),
                       // rate shown with the label, e.g. மாத வட்டி (2 %)
-                      _kv('மாத வட்டி (${l.rate} %)', money.format(l.interest)),
-                      _kv('மொத்த வட்டி', money.format(l.collected)),
+                      _kv('${S.monthlyInterest} (${l.rate} %)', money.format(l.interest)),
+                      _kv(S.totalInterest, money.format(l.collected)),
                     ]),
                   ),
                 ),
@@ -247,7 +247,7 @@ class MonthlyDetailsView extends StatelessWidget {
             color: Colors.red, size: 36),
         title: const Text('Delete this payment?'),
         content: Text('${_fmt.format(p.date)}  -  ${money.format(p.amount)}\n\n'
-            'It will be removed and மொத்த வட்டி will be reduced. '
+            'It will be removed and ${S.totalInterest} will be reduced. '
             'This cannot be undone.'),
         actions: [
           TextButton(

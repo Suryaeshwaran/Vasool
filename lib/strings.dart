@@ -17,6 +17,12 @@ class S {
   static const credit = 'வரவு';
   static const due = 'பாக்கி';
   static const total = 'மொத்தம்';
+  static const investmentAmount = 'முதலீட்டுத் தொகை';
+  static const circulatingAmount = 'சுழற்சி தொகை';
+  static const holdingAmount = 'கையிருப்பு தொகை';
+  static const monthlyInterest = 'மாத வட்டி';
+  static const totalInterest = 'மொத்த வட்டி';
+  static const note = 'குறிப்பு';
   static const addNew = 'Add New';
   static const list = 'List';
   static const save = 'Save';

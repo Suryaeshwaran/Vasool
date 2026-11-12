@@ -204,7 +204,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             money.format(d.principal),
             money.format(d.interest),
           ]),
-        _tr(['', 'மொத்தம்', money.format(sumP), money.format(sumI)],
+        _tr(['', S.total, money.format(sumP), money.format(sumI)],
             bold: true, bg: Colors.green.shade900, fg: Colors.white),
       ],
     );

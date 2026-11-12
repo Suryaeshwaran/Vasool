@@ -233,7 +233,7 @@ class _DashboardState extends State<_Dashboard> {
     final v = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('முதலீட்டுத் தொகை'),
+        title: const Text(S.investmentAmount),
         content: TextField(
           controller: ctl,
           autofocus: true,
@@ -301,12 +301,12 @@ class _DashboardState extends State<_Dashboard> {
 
             final items = <(String, String, VoidCallback?)>[
               // முதலீட்டுத் தொகை: keyed in by the user (edit icon at the end)
-              ('முதலீட்டுத் தொகை', money.format(capital),
+              (S.investmentAmount, money.format(capital),
                   () => _editCapital(capital)),
               // சுழற்சி தொகை (formerly மொத்த தொகை)
-              ('சுழற்சி தொகை', money.format(total), null),
+              (S.circulatingAmount, money.format(total), null),
               // கையிருப்பு தொகை = முதலீட்டுத் தொகை - சுழற்சி தொகை
-              ('கையிருப்பு தொகை', money.format(capital - total), null),
+              (S.holdingAmount, money.format(capital - total), null),
               (S.interest,
                   money.format(
                       dSum((x) => x.interest) + mSum((x) => x.collected)),
