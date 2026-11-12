@@ -38,7 +38,7 @@ class DetailsView extends StatelessWidget {
             }
             var cum = 0.0;
             final rows = <TableRow>[
-              _row(const ['N', S.date, S.credit, S.due],
+              _row(const [S.no, S.date, S.credit, S.due],
                   header: true),
             ];
             for (var i = 0; i < days.length; i++) {
@@ -84,6 +84,7 @@ class DetailsView extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(children: [
+                      _kv(S.loanNo, d.id.toString()),
                       _kv(S.name, d.name),
                       _kv(S.totalAmount, money.format(d.principal)),
                       _kv(S.threeMonthInterest, money.format(d.interest)),
@@ -99,8 +100,10 @@ class DetailsView extends StatelessWidget {
                 const SizedBox(height: 12),
                 Table(
                   border: TableBorder.all(color: Colors.grey.shade400),
+                  // header may wrap to two lines: keep cells vertically centred
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   columnWidths: const {
-                    0: FixedColumnWidth(50), // N
+                    0: FixedColumnWidth(64), // S.No
                     1: FlexColumnWidth(1.2),
                     2: FlexColumnWidth(1),
                     3: FlexColumnWidth(1),
@@ -143,14 +146,19 @@ class DetailsView extends StatelessWidget {
         ),
       );
 
+  /// Header cells are all centred; S.No data is centred too.
+  /// Other data cells keep their alignment (date left, amounts right).
   static TableRow _row(List<String> c,
       {bool header = false, Color? bg, VoidCallback? onEdit}) {
-    Widget cell(String t, {bool right = false, VoidCallback? tap}) {
+    Widget cell(String t,
+        {bool right = false, bool center = false, VoidCallback? tap}) {
       final w = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: header ? 6 : 10, vertical: 12),
         child: Text(
           t,
-          textAlign: right ? TextAlign.right : TextAlign.left,
+          textAlign: (header || center)
+              ? TextAlign.center
+              : (right ? TextAlign.right : TextAlign.left),
           style: TextStyle(fontWeight: header ? FontWeight.bold : null),
         ),
       );
@@ -160,7 +168,7 @@ class DetailsView extends StatelessWidget {
     return TableRow(
       decoration: BoxDecoration(color: header ? Colors.green.shade400 : bg),
       children: [
-        cell(c[0]),
+        cell(c[0], center: true),
         cell(c[1]),
         cell(c[2], right: true, tap: header ? null : onEdit),
         cell(c[3], right: true),

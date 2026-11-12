@@ -161,7 +161,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: FilledButton(
                   style: _bigButtonStyle,
                   onPressed: () => _open(context, const PendingDlScreen()),
-                  child: const Text('Pending DL',
+                  child: const Text('Outstanding Amounts',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           color: Colors.white,

@@ -7,6 +7,7 @@ class S {
   static const pendingPersons = 'நிலுவை நபர்';
   static const brokerage = 'தரகு';
   static const balance = 'பாக்கி தொகை';
+  static const loanNo = 'கடன் எண்';
   static const name = 'பெயர்';
   static const no = 'எண்';
   static const startDate = 'ஆரம்ப தேதி';
