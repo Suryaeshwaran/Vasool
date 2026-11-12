@@ -195,7 +195,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         3: FlexColumnWidth(1), // interest
       },
       children: [
-        _tr(const [S.no, S.name, S.totalAmount, S.interest],
+        _tr(const [S.no, S.name, S.total, S.interest],
             bold: true, header: true, bg: Colors.green.shade100),
         for (final d in rows)
           _tr([
