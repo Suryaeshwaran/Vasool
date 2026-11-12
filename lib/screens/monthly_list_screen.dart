@@ -18,6 +18,9 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
   int? _selected; // used on tablets (master-detail)
   String _q = '';
 
+  // width of the left list panel on tablets
+  static const double _leftPaneWidth = 480;
+
   void _open(MonthlyLoan l, bool wide) {
     if (wide) {
       setState(() => _selected = l.id);
@@ -59,7 +62,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
         final listPane = _listPane(wide);
         if (!wide) return listPane;
         return Row(children: [
-          SizedBox(width: 400, child: listPane),
+          SizedBox(width: _leftPaneWidth, child: listPane),
           const VerticalDivider(width: 1),
           Expanded(
             child: _selected == null
@@ -110,8 +113,10 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
                 // Excel-like table: பெயர், மொத்த, பாக்கி
                 Table(
                   border: TableBorder.all(color: Colors.grey.shade400),
+                  // header may wrap to two lines: keep cells vertically centred
+                  defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   columnWidths: const {
-                    0: FixedColumnWidth(50), // N
+                    0: FixedColumnWidth(64), // S.No
                     1: FlexColumnWidth(1.6),
                     2: FlexColumnWidth(1),
                     3: FlexColumnWidth(1),
@@ -121,7 +126,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
                     for (var i = 0; i < items.length; i++)
                       _row(
                         [
-                          '${i + 1}', // N: row number
+                          '${i + 1}', // S.No: row number
                           items[i].name,
                           money.format(items[i].principal),
                           money.format(items[i].balance),
@@ -139,15 +144,23 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
     ]);
   }
 
+  /// Header cells are centred and may wrap onto a second line at word
+  /// boundaries (e.g. "மொத்த" / "தொகை") - never split inside a word.
+  /// S.No data cells are centred; other data cells stay as before.
   TableRow _row(List<String> c,
       {bool header = false, bool selected = false, VoidCallback? onTap}) {
-    Widget cell(String t, {bool right = false, bool red = false}) {
+    Widget cell(String t,
+        {bool right = false, bool red = false, bool center = false}) {
       final w = Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: header ? 6 : 10, vertical: 12),
         child: Text(
           t,
-          overflow: TextOverflow.ellipsis,
-          textAlign: right ? TextAlign.right : TextAlign.left,
+          maxLines: header ? 2 : 1,
+          softWrap: header,
+          overflow: header ? TextOverflow.visible : TextOverflow.ellipsis,
+          textAlign: (header || center)
+              ? TextAlign.center
+              : (right ? TextAlign.right : TextAlign.left),
           style: TextStyle(
             fontWeight: (header || red) ? FontWeight.bold : null,
             color: red ? Colors.red.shade700 : null,
@@ -164,7 +177,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
             : (selected ? Colors.green.shade50 : null),
       ),
       children: [
-        cell(c[0]),
+        cell(c[0], center: true),
         cell(c[1]),
         cell(c[2], right: true),
         cell(c[3], right: true, red: !header),
