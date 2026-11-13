@@ -297,7 +297,8 @@ class _DashboardState extends State<_Dashboard> {
                 monthly.fold(0.0, (a, x) => a + f(x));
 
             final total =
-                dSum((x) => x.principal) + mSum((x) => x.principal);
+                dSum((x) => x.balance > 0 ? x.principal : 0.0) +
+                mSum((x) => x.principal);
 
             final items = <(String, String, VoidCallback?)>[
               // முதலீட்டுத் தொகை: keyed in by the user (edit icon at the end)
