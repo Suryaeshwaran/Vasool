@@ -67,45 +67,49 @@ class _ReportsScreenState extends State<ReportsScreen> {
     if (picked != null) setState(() => _month = picked);
   }
 
-@override
+  @override
   Widget build(BuildContext context) {
-  return Scaffold(
-    appBar: AppBar(
-      title: const Text('Reports'),
-    ),
-    body: StreamBuilder<List<Debtor>>(
-      stream: _stream,
-      builder: (context, snap) {
-        if (snap.hasError) return Center(child: Text('${snap.error}'));
-        if (!snap.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        final list = snap.data!;
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                _banner(list),
-                const SizedBox(height: 20),
-                _monthBar(),
-                const SizedBox(height: 12),
-                _monthTable(list),
-              ],
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Reports'),
+      ),
+      body: StreamBuilder<List<Debtor>>(
+        stream: _stream,
+        builder: (context, snap) {
+          if (snap.hasError) return Center(child: Text('${snap.error}'));
+          if (!snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final list = snap.data!;
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
+                children: [
+                  _banner(list),
+                  const SizedBox(height: 20),
+                  _monthBar(),
+                  const SizedBox(height: 12),
+                  _monthTable(list),
+                ],
+              ),
             ),
-          ),
-        );
-      },
-    ),
-  );
-}
+          );
+        },
+      ),
+    );
+  }
+
   // ---- totals banner (moved from Home, same style) ----
   Widget _banner(List<Debtor> list) {
     double sum(double Function(Debtor) f) =>
         list.fold(0.0, (a, d) => a + f(d));
     final tiles = <(String, String)>[
-      (S.totalAmount, money.format(sum((d) => d.principal))),
+      // Total Amount: principal of debtors with a pending balance only
+      // (debtors whose balance is 0 are ignored)
+      (S.totalAmount,
+          money.format(sum((d) => d.balance > 0 ? d.principal : 0.0))),
       (S.received, money.format(sum((d) => d.received))),
       (S.balance, money.format(sum((d) => d.balance))),
       (S.interest, money.format(sum((d) => d.interest))),
