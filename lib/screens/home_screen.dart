@@ -100,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: _MenuButton(
                       icon: Icons.person_add_alt_1,
-                      label: S.addNew,
+                      label: 'Add New',
                       onTap: () => _open(context, const AddScreen()),
                     ),
                   ),
@@ -108,7 +108,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: _MenuButton(
                       icon: Icons.list_alt,
-                      label: S.list,
+                      label: 'List',
                       onTap: () => _open(context, const ListScreen()),
                     ),
                   ),
@@ -131,7 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: _MenuButton(
                       icon: Icons.person_add_alt_1,
-                      label: S.addNew,
+                      label: 'Add New',
                       onTap: () => _open(context, const AddMonthlyScreen()),
                     ),
                   ),
@@ -139,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(
                     child: _MenuButton(
                       icon: Icons.list_alt,
-                      label: S.list,
+                      label: 'List',
                       onTap: () => _open(context, const MonthlyListScreen()),
                     ),
                   ),
@@ -251,7 +251,7 @@ class _DashboardState extends State<_Dashboard> {
           FilledButton(
             onPressed: () =>
                 Navigator.pop(ctx, double.tryParse(ctl.text) ?? 0),
-            child: const Text(S.save),
+            child: const Text('Save'),
           ),
         ],
       ),

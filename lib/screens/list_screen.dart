@@ -25,9 +25,9 @@ class _ListScreenState extends State<ListScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text(S.list)),
+      appBar: AppBar(title: const Text('List')),
       floatingActionButton: FloatingActionButton(
-        tooltip: S.addNew,
+        tooltip: 'Add New',
         onPressed: () => Navigator.push(
             context, MaterialPageRoute(builder: (_) => const AddScreen())),
         child: const Icon(Icons.add),

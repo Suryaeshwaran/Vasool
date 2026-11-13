@@ -196,7 +196,7 @@ class DetailsView extends StatelessWidget {
           FilledButton(
             onPressed: () =>
                 Navigator.pop(context, double.tryParse(ctl.text) ?? 0),
-            child: const Text(S.save),
+            child: const Text('Save'),
           ),
         ],
       ),

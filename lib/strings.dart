@@ -24,8 +24,5 @@ class S {
   static const monthlyInterest = 'மாத வட்டி';
   static const totalInterest = 'மொத்த வட்டி';
   static const note = 'குறிப்பு';
-  static const addNew = 'Add New';
-  static const list = 'List';
-  static const save = 'Save';
   static const person = 'நபர்';
 }

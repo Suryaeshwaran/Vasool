@@ -209,7 +209,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
                       backgroundColor: Colors.green,
                       padding: const EdgeInsets.symmetric(vertical: 14)),
                   onPressed: _saving ? null : _save,
-                  child: const Text(S.save),
+                  child: const Text('Save'),
                 ),
               ],
             ),

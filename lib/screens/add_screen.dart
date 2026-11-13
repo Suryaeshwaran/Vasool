@@ -138,7 +138,7 @@ class _AddScreenState extends State<AddScreen> {
     return Scaffold(
       appBar: AppBar(
           title: Text(widget.editing == null
-              ? S.addNew
+              ? 'Add New'
               : 'Edit  ID ${widget.editing!.id}')),
       body: Center(
         child: ConstrainedBox(
@@ -228,7 +228,7 @@ class _AddScreenState extends State<AddScreen> {
                       backgroundColor: Colors.green,
                       padding: const EdgeInsets.symmetric(vertical: 14)),
                   onPressed: _saving ? null : _save,
-                  child: const Text(S.save),
+                  child: const Text('Save'),
                 ),
               ],
             ),

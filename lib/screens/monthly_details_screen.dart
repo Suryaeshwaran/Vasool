@@ -227,7 +227,7 @@ class MonthlyDetailsView extends StatelessWidget {
                 }
                 Navigator.pop(ctx, true);
               },
-              child: const Text(S.save),
+              child: const Text('Save'),
             ),
           ],
         ),
