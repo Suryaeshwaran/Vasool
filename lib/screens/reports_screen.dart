@@ -110,7 +110,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       // (debtors whose balance is 0 are ignored)
       (S.totalAmount,
           money.format(sum((d) => d.balance > 0 ? d.principal : 0.0))),
-      (S.received, money.format(sum((d) => d.received))),
+      //(S.received, money.format(sum((d) => d.received))),
       (S.balance, money.format(sum((d) => d.balance))),
       (S.interest, money.format(sum((d) => d.interest))),
       (S.brokerage, money.format(sum((d) => d.brokerage))),
