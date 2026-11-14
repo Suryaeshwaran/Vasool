@@ -297,8 +297,10 @@ class _DashboardState extends State<_Dashboard> {
                 monthly.fold(0.0, (a, x) => a + f(x));
 
             final total =
-                dSum((x) => x.balance > 0 ? x.principal : 0.0) +
+                dSum((x) => x.balance) +
                 mSum((x) => x.principal);
+            
+            final pending = dSum((x) => x.balance);
 
             final items = <(String, String, VoidCallback?)>[
               // முதலீட்டுத் தொகை: keyed in by the user (edit icon at the end)
@@ -308,7 +310,8 @@ class _DashboardState extends State<_Dashboard> {
               (S.circulatingAmount, money.format(total), null),
               // கையிருப்பு தொகை = முதலீட்டுத் தொகை - சுழற்சி தொகை
               (S.holdingAmount, money.format(capital - total), null),
-              (S.interest,
+              (S.pendingAmount, money.format(pending), null),
+              (S.profit,
                   money.format(
                       dSum((x) => x.interest) + mSum((x) => x.collected)),
                   null),

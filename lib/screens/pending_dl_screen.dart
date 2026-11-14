@@ -99,6 +99,22 @@ class _PendingDlScreenState extends State<PendingDlScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(8),
                     children: [
+                      // ---- note above the table ----
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(8, 4, 8, 10),
+                        child: Text(
+                          S.notes,
+                          textAlign: TextAlign.center,
+                          maxLines: 4,
+                          softWrap: true,
+                          overflow: TextOverflow.visible,
+                          style: TextStyle(
+                            color: Colors.black,
+                            fontStyle: FontStyle.italic,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ),
                       Table(
                         border: TableBorder.all(color: Colors.grey.shade400),
                         defaultVerticalAlignment:

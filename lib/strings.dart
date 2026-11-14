@@ -25,4 +25,6 @@ class S {
   static const totalInterest = 'மொத்த வட்டி';
   static const note = 'குறிப்பு';
   static const person = 'நபர்';
+  static const profit = 'லாபம்';
+  static const notes = 'குறிப்பு: கடன் வழங்கிய நாளிலிருந்து 117 நாட்களுக்கு மேல் கடந்தும், இதுவரை முழுமையாக வசூலாகாத மீதமுள்ள கடன் தொகைகளின் பட்டியல்.';
 }
