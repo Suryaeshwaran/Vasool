@@ -1,17 +1,64 @@
 # Vasool
 
-A Flutter finance app.
+A simple money-lending tracker for Android phones and tablets, built with Flutter and Firebase. The UI labels are in Tamil.
 
-## Getting Started
+It keeps track of each person who has taken a loan, their daily payments, and what is still pending.
 
-This project is a starting point for a Flutter application.
+## Features
 
-A few resources to get you started if this is your first Flutter project:
+- Add, edit and delete a person (debtor) with loan amount, start date, end date and a note
+- Date-wise payment table for each person, with Sundays highlighted
+- Running balance calculated after every payment
+- Details shown for each loan: total amount, three-month interest, brokerage, amount received and pending amount
+- List screen with search by name or ID
+- Filter by Pending, Paid or All, and sort by ID, name or highest due
+- Paging of 50 records at a time with `<` `>` buttons
+- Phone and tablet layouts: full-screen details on phones, list and details side by side on tablets
+- Data stored in Cloud Firestore, with live updates
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Tech stack
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- Flutter (Dart)
+- Firebase / Cloud Firestore
+- `intl` for date and number formatting
+
+## Project structure
+
+```
+lib/
+  calc.dart          # balance calculations
+  strings.dart       # Tamil UI labels
+  data/repo.dart     # Firestore access
+  models/debtor.dart # Debtor model
+  screens/           # list, details, add/edit and other screens
+```
+
+## Getting started
+
+1. Install [Flutter](https://docs.flutter.dev/get-started/install).
+2. Clone the repository and fetch packages:
+   ```bash
+   git clone <your-repo-url>
+   cd vasool
+   flutter pub get
+   ```
+3. Add your Firebase config:
+   - Create a Firebase project and enable Cloud Firestore.
+   - Add an Android app and place `google-services.json` in `android/app/`.
+4. Run the app:
+   ```bash
+   flutter run
+   ```
+
+## Build
+
+```bash
+flutter build apk --release
+```
+
+## Notes
+
+- Built for personal use by a single user.
+- Payments are entered per day by tapping the credit cell in the details table.
+
+![alt text](images/vasool_poster.png)
