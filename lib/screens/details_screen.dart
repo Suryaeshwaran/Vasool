@@ -88,6 +88,7 @@ class DetailsView extends StatelessWidget {
                       _kv(S.threeMonthInterest, money.format(d.interest)),
                       _kv(S.received, money.format(d.received)),
                       _kv(S.pendingAmount, money.format(d.balance)),
+                      _kv(S.brokerage, money.format(d.brokerage)),
                       _kv(S.startDate, _fmt.format(d.start)),
                       _kv(S.endDate, _fmt.format(d.end)),
                       // குறிப்பு: shown only when something is saved
@@ -143,8 +144,8 @@ class DetailsView extends StatelessWidget {
         ),
       );
 
-  /// Header cells are all centred.
-  /// Data cells keep their alignment (date left, amounts right).
+  /// Header cells are all centred; the date column is centred too.
+  /// Amount cells keep their alignment (right).
   static TableRow _row(List<String> c,
       {bool header = false, Color? bg, VoidCallback? onEdit}) {
     Widget cell(String t,
@@ -169,7 +170,7 @@ class DetailsView extends StatelessWidget {
     return TableRow(
       decoration: BoxDecoration(color: header ? Colors.green.shade400 : bg),
       children: [
-        cell(c[0]),
+        cell(c[0], center: true),
         cell(c[1], right: true, tap: header ? null : onEdit),
         cell(c[2], right: true),
       ],
