@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../calc.dart';
 import '../data/monthly_repo.dart';
 import '../models/monthly_loan.dart';
 import '../strings.dart';
@@ -106,6 +107,11 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
             if (items.isEmpty) {
               return const Center(child: Text('No entries'));
             }
+            // people who missed a due date, keyed by loan id
+            final overdue = {
+              for (final o in Calc.monthlyOverdueList(snap.data!))
+                o.loan.id: o
+            };
             return ListView(
               // extra bottom space so the FAB never covers the last row
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
@@ -132,6 +138,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
                           money.format(items[i].balance),
                         ],
                         selected: wide && items[i].id == _selected,
+                        overdueMonths: overdue[items[i].id]?.monthsMissed,
                         onTap: () => _open(items[i], wide),
                       ),
                   ],
@@ -147,30 +154,45 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
   /// Header cells are centred and may wrap onto a second line at word
   /// boundaries (e.g. "மொத்த" / "தொகை") - never split inside a word.
   /// S.No data cells are centred; other data cells stay as before.
+  /// [overdueMonths] != null -> red "missed due" badge in the name cell
+  /// and a light red row background.
   TableRow _row(List<String> c,
-      {bool header = false, bool selected = false, VoidCallback? onTap}) {
+      {bool header = false,
+      bool selected = false,
+      int? overdueMonths,
+      VoidCallback? onTap}) {
     Widget cell(String t,
         {bool right = false,
         bool red = false,
         bool center = false,
-        bool small = false}) {
+        bool small = false,
+        bool badge = false}) {
+      final text = Text(
+        t,
+        maxLines: header ? 2 : 1,
+        softWrap: header,
+        overflow: header ? TextOverflow.visible : TextOverflow.ellipsis,
+        textAlign: (header || center)
+            ? TextAlign.center
+            : (right ? TextAlign.right : TextAlign.left),
+        style: TextStyle(
+          // smaller headers fit phones better; S.total one size smaller
+          fontSize: header ? (small ? 11 : 12) : null,
+          fontWeight: (header || red) ? FontWeight.bold : null,
+          color: red ? Colors.red.shade700 : null,
+        ),
+      );
       final w = Padding(
         padding: EdgeInsets.symmetric(horizontal: header ? 6 : 10, vertical: 12),
-        child: Text(
-          t,
-          maxLines: header ? 2 : 1,
-          softWrap: header,
-          overflow: header ? TextOverflow.visible : TextOverflow.ellipsis,
-          textAlign: (header || center)
-              ? TextAlign.center
-              : (right ? TextAlign.right : TextAlign.left),
-          style: TextStyle(
-            // smaller headers fit phones better; S.total one size smaller
-            fontSize: header ? (small ? 11 : 12) : null,
-            fontWeight: (header || red) ? FontWeight.bold : null,
-            color: red ? Colors.red.shade700 : null,
-          ),
-        ),
+        child: (badge && overdueMonths != null)
+            ? Row(
+                children: [
+                  Flexible(child: text),
+                  const SizedBox(width: 6),
+                  _OverdueBadge(overdueMonths),
+                ],
+              )
+            : text,
       );
       return onTap == null ? w : InkWell(onTap: onTap, child: w);
     }
@@ -179,14 +201,48 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
       decoration: BoxDecoration(
         color: header
             ? Colors.green.shade100
-            : (selected ? Colors.green.shade50 : null),
+            : (selected
+                ? Colors.green.shade50
+                : (overdueMonths != null ? Colors.red.shade50 : null)),
       ),
       children: [
         cell(c[0], center: true),
-        cell(c[1]),
+        cell(c[1], badge: true),
         cell(c[2], right: true, small: true),
         cell(c[3], right: true, red: !header),
       ],
+      
     );
   }
+}
+
+/// Small red pill: warning icon + number of months missed.
+class _OverdueBadge extends StatelessWidget {
+  final int months;
+  const _OverdueBadge(this.months);
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: '${S.overdueBadge}: $months ${S.monthsMissed}',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.red.shade700,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.warning_amber_rounded,
+                  size: 12, color: Colors.white),
+              const SizedBox(width: 2),
+              Text('$months',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ),
+      );
 }

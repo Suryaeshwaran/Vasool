@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../calc.dart';
 import '../data/monthly_repo.dart';
 import '../data/repo.dart';
 import '../models/debtor.dart';
@@ -17,6 +19,9 @@ import 'reset_counter_screen.dart';
 import 'statement_screen.dart';
 
 final money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
+
+/// SharedPreferences key: the day (yyyy-MM-dd) the overdue popup was last shown.
+const _kOverdueShownOn = 'overdue_popup_shown_on';
 
 Future<void> _confirmLogout(BuildContext context) async {
   final ok = await showDialog<bool>(
@@ -47,6 +52,35 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   // Dashboard is hidden by default.
   bool _showStats = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkOverdue());
+  }
+
+  /// Once per day: list the Monthly people who missed their due date.
+  Future<void> _checkOverdue() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
+      if (prefs.getString(_kOverdueShownOn) == today) return;
+
+      final loans = await MonthlyRepo.i.loans().first;
+      final list = Calc.monthlyOverdueList(loans);
+      if (list.isEmpty || !mounted) return;
+
+      // remember only when the popup is really shown
+      await prefs.setString(_kOverdueShownOn, today);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _OverdueDialog(list),
+      );
+    } catch (_) {
+      // never block the home screen because of this check
+    }
+  }
 
   void _open(BuildContext context, Widget screen) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
@@ -211,6 +245,78 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+/// Popup: Monthly people who have missed their interest due date.
+class _OverdueDialog extends StatelessWidget {
+  final List<MonthlyOverdue> list;
+  const _OverdueDialog(this.list);
+
+  @override
+  Widget build(BuildContext context) {
+    final totalShort = list.fold(0.0, (a, o) => a + o.shortfall);
+    final red = Colors.red.shade700;
+
+    return AlertDialog(
+      titlePadding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+      contentPadding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+      title: Row(
+        children: [
+          Expanded(
+            child: Text('${S.overdueTitle} : ${list.length}',
+                style: TextStyle(
+                    color: red, fontSize: 16, fontWeight: FontWeight.bold)),
+          ),
+        ],
+      ),
+      content: SizedBox(
+        width: 420,
+        child: ListView.separated(
+          shrinkWrap: true,
+          itemCount: list.length,
+          separatorBuilder: (_, __) => const Divider(height: 16),
+          itemBuilder: (_, i) {
+            final o = list[i];
+            return Row(
+              children: [
+                Expanded(
+                  child: Text('${o.loan.id} - ${o.loan.name}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, fontSize: 15)),
+                ),
+                const SizedBox(width: 8),
+                Text(money.format(o.shortfall),
+                    style: TextStyle(
+                        color: red,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15)),
+              ],
+            );
+          },
+        ),
+      ),
+      actionsPadding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+      actions: [
+        Row(
+          children: [
+            Expanded(
+              child: Text('${S.total}: ${money.format(totalShort)}',
+                  style: const TextStyle(
+                      fontWeight: FontWeight.bold, fontSize: 15)),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                  backgroundColor: Colors.green.shade900),
+              onPressed: () => Navigator.pop(context),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// Combined totals of Daily + Monthly, one item per line in a thin green border.
 class _Dashboard extends StatefulWidget {
   const _Dashboard();
@@ -299,7 +405,7 @@ class _DashboardState extends State<_Dashboard> {
             final total =
                 dSum((x) => x.balance) +
                 mSum((x) => x.principal);
-            
+
             final pending = dSum((x) => x.balance);
 
             final items = <(String, String, VoidCallback?)>[
