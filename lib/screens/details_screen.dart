@@ -38,8 +38,7 @@ class DetailsView extends StatelessWidget {
             }
             var cum = 0.0;
             final rows = <TableRow>[
-              _row(const [S.no, S.date, S.credit, S.due],
-                  header: true),
+              _row(const [S.date, S.credit, S.due], header: true),
             ];
             for (var i = 0; i < days.length; i++) {
               final day = days[i];
@@ -48,7 +47,6 @@ class DetailsView extends StatelessWidget {
               final bal = Calc.balance(d.principal, cum);
               final bg = day.weekday == DateTime.sunday ? _sundayBg : null;
               rows.add(_row([
-                '${i + 1}', // N: 1, 2, 3 ...
                 _fmt.format(day),
                 amt == 0 ? '' : money.format(amt),
                 money.format(bal),
@@ -103,10 +101,9 @@ class DetailsView extends StatelessWidget {
                   // header may wrap to two lines: keep cells vertically centred
                   defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   columnWidths: const {
-                    0: FixedColumnWidth(64), // S.No
-                    1: FlexColumnWidth(1.2),
-                    2: FlexColumnWidth(1),
-                    3: FlexColumnWidth(1),
+                    0: FlexColumnWidth(1.2), // Date
+                    1: FlexColumnWidth(1), // Credit
+                    2: FlexColumnWidth(1), // Due
                   },
                   children: rows,
                 ),
@@ -146,8 +143,8 @@ class DetailsView extends StatelessWidget {
         ),
       );
 
-  /// Header cells are all centred; S.No data is centred too.
-  /// Other data cells keep their alignment (date left, amounts right).
+  /// Header cells are all centred.
+  /// Data cells keep their alignment (date left, amounts right).
   static TableRow _row(List<String> c,
       {bool header = false, Color? bg, VoidCallback? onEdit}) {
     Widget cell(String t,
@@ -156,6 +153,10 @@ class DetailsView extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: header ? 6 : 10, vertical: 12),
         child: Text(
           t,
+          // data cells never wrap (keeps dates on one line);
+          // header cells may still wrap to two lines
+          softWrap: header,
+          overflow: header ? TextOverflow.clip : TextOverflow.fade,
           textAlign: (header || center)
               ? TextAlign.center
               : (right ? TextAlign.right : TextAlign.left),
@@ -168,10 +169,9 @@ class DetailsView extends StatelessWidget {
     return TableRow(
       decoration: BoxDecoration(color: header ? Colors.green.shade400 : bg),
       children: [
-        cell(c[0], center: true),
-        cell(c[1]),
-        cell(c[2], right: true, tap: header ? null : onEdit),
-        cell(c[3], right: true),
+        cell(c[0]),
+        cell(c[1], right: true, tap: header ? null : onEdit),
+        cell(c[2], right: true),
       ],
     );
   }
