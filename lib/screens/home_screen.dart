@@ -263,7 +263,7 @@ class _OverdueDialog extends StatelessWidget {
           Expanded(
             child: Text('${S.overdueTitle} : ${list.length}',
                 style: TextStyle(
-                    color: red, fontSize: 16, fontWeight: FontWeight.bold)),
+                    color: red, fontSize: 14, fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -272,7 +272,7 @@ class _OverdueDialog extends StatelessWidget {
         child: ListView.separated(
           shrinkWrap: true,
           itemCount: list.length,
-          separatorBuilder: (_, __) => const Divider(height: 16),
+          separatorBuilder: (_, _) => const Divider(height: 16),
           itemBuilder: (_, i) {
             final o = list[i];
             return Row(
