@@ -245,7 +245,7 @@ class _ListPaneState extends State<_ListPane> {
             // totals always cover the whole filtered list
             final due = filtered.fold(0.0, (a, d) => a + d.balance);
 
-            // ---- paging: 50 per page, range chips only when > 50 ----
+            // ---- paging: 50 per page, < > pager only when > 50 ----
             final pages = (filtered.length / _pageSize).ceil();
             final page = _page >= pages ? (pages == 0 ? 0 : pages - 1) : _page;
             final start = page * _pageSize;
@@ -264,37 +264,44 @@ class _ListPaneState extends State<_ListPane> {
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
-              // ---- "List:" range chips (hidden when 50 or fewer records) ----
+              // ---- pager: < 51-100 of 230 > (hidden when 50 or fewer) ----
               if (filtered.length > _pageSize)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                  child: Row(children: [
-                    const Padding(
-                      padding: EdgeInsets.only(right: 8),
-                      child: Text('List:',
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text('List:',
                           style: TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(children: [
-                          for (var p = 0; p < pages; p++)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 8),
-                              child: ChoiceChip(
-                                label: Text(
-                                    '${p * _pageSize + 1}-${((p + 1) * _pageSize).clamp(0, filtered.length)}'),
-                                selected: page == p,
-                                onSelected: (_) => setState(() {
-                                  _page = p;
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: 'Previous ${_pageSize}',
+                        icon: const Icon(Icons.chevron_left),
+                        // disabled on the first page
+                        onPressed: page > 0
+                            ? () => setState(() {
+                                  _page = page - 1;
                                   if (_sc.hasClients) _sc.jumpTo(0);
-                                }),
-                              ),
-                            ),
-                        ]),
+                                })
+                            : null,
                       ),
-                    ),
-                  ]),
+                      Text(
+                        '${start + 1}-$end of ${filtered.length}',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      IconButton(
+                        tooltip: 'Next ${_pageSize}',
+                        icon: const Icon(Icons.chevron_right),
+                        // disabled on the last page
+                        onPressed: page < pages - 1
+                            ? () => setState(() {
+                                  _page = page + 1;
+                                  if (_sc.hasClients) _sc.jumpTo(0);
+                                })
+                            : null,
+                      ),
+                    ],
+                  ),
                 ),
               // ---- sticky header (outside the scrolling list) ----
               Padding(
