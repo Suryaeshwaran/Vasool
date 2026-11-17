@@ -4,6 +4,10 @@ A simple money-lending tracker for Android phones and tablets, built with Flutte
 
 It keeps track of each person who has taken a loan, their daily payments, and what is still pending.
 
+## Main Modules
+
+📅 Daily-DL | 📆 Monthly | 📊 Reports | 💰 Outstanding Amounts | 📄 Statement | 📈 Profits
+
 ## Features
 
 - Add, edit and delete a person (debtor) with loan amount, start date, end date and a note
