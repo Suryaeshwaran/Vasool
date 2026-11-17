@@ -116,26 +116,25 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
               // extra bottom space so the FAB never covers the last row
               padding: const EdgeInsets.fromLTRB(8, 0, 8, 88),
               children: [
-                // Excel-like table: பெயர், மொத்த, பாக்கி
+                // Excel-like table: S.No, பெயர், மொத்த
                 Table(
                   border: TableBorder.all(color: Colors.grey.shade400),
                   // header may wrap to two lines: keep cells vertically centred
                   defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   columnWidths: const {
-                    0: FixedColumnWidth(64), // S.No
-                    1: FlexColumnWidth(1.6),
-                    2: FlexColumnWidth(1),
-                    3: FlexColumnWidth(1),
+                    0: FixedColumnWidth(56), // S.No
+                    1: FlexColumnWidth(1), // name takes the remaining space
+                    // fits a 7-digit amount (e.g. ₹12,34,567) on a phone
+                    2: FixedColumnWidth(130),
                   },
                   children: [
-                    _row(const [S.no, S.name, S.total, S.due], header: true),
+                    _row(const [S.no, S.name, S.total], header: true),
                     for (var i = 0; i < items.length; i++)
                       _row(
                         [
                           '${i + 1}', // S.No: row number
                           items[i].name,
                           money.format(items[i].principal),
-                          money.format(items[i].balance),
                         ],
                         selected: wide && items[i].id == _selected,
                         overdueMonths: overdue[items[i].id]?.monthsMissed,
@@ -183,7 +182,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
         ),
       );
       final w = Padding(
-        padding: EdgeInsets.symmetric(horizontal: header ? 6 : 10, vertical: 12),
+        padding: EdgeInsets.symmetric(horizontal: header ? 6 : 8, vertical: 12),
         child: (badge && overdueMonths != null)
             ? Row(
                 children: [
@@ -209,9 +208,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
         cell(c[0], center: true),
         cell(c[1], badge: true),
         cell(c[2], right: true, small: true),
-        cell(c[3], right: true, red: !header),
       ],
-      
     );
   }
 }
