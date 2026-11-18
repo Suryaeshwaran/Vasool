@@ -6,8 +6,20 @@ import 'details_screen.dart';
 import 'home_screen.dart' show money;
 import 'list_screen.dart';
 
-/// Daily-DL entries that are still pending (balance > 0) and whose
-/// start date is more than [_minDays] days before today.
+/// Minimum age (in days since start date) for an entry to count as pending.
+const kPendingMinDays = 117;
+
+/// Pending = balance > 0 and start date more than [kPendingMinDays] days
+/// before today (date-only, ignores time of day).
+/// Shared by this screen and the Home dashboard so both always match.
+bool isPendingDl(Debtor d) {
+  final n = DateTime.now();
+  final today = DateTime(n.year, n.month, n.day);
+  final s = DateTime(d.start.year, d.start.month, d.start.day);
+  return d.balance > 0 && today.difference(s).inDays > kPendingMinDays;
+}
+
+/// Daily-DL entries that are still pending (see [isPendingDl]).
 class PendingDlScreen extends StatefulWidget {
   const PendingDlScreen({super.key});
 
@@ -16,17 +28,7 @@ class PendingDlScreen extends StatefulWidget {
 }
 
 class _PendingDlScreenState extends State<PendingDlScreen> {
-  static const _minDays = 117;
-
   late final Stream<List<Debtor>> _stream = Repo.i.debtors();
-
-  /// Days elapsed since the start date (date-only, ignores time of day).
-  int _age(Debtor d) {
-    final n = DateTime.now();
-    final today = DateTime(n.year, n.month, n.day);
-    final s = DateTime(d.start.year, d.start.month, d.start.day);
-    return today.difference(s).inDays;
-  }
 
   /// Phone: details screen only. Tablet: list screen + details pane.
   void _open(Debtor d) {
@@ -71,7 +73,7 @@ class _PendingDlScreenState extends State<PendingDlScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           final items = snap.data!
-              .where((d) => d.balance > 0 && _age(d) > _minDays)
+              .where(isPendingDl)
               .toList()
             ..sort((a, b) => a.id.compareTo(b.id));
 

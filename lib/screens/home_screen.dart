@@ -406,7 +406,10 @@ class _DashboardState extends State<_Dashboard> {
                 dSum((x) => x.balance) +
                 mSum((x) => x.principal);
 
-            final pending = dSum((x) => x.balance);
+            // Same rule as the Outstanding Amounts screen.
+            final pending = daily
+                .where(isPendingDl)
+                .fold(0.0, (a, x) => a + x.balance);
 
             final items = <(String, String, VoidCallback?)>[
               // முதலீட்டுத் தொகை: keyed in by the user (edit icon at the end)
