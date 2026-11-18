@@ -84,6 +84,7 @@ class DetailsView extends StatelessWidget {
                     child: Column(children: [
                       _kv(S.loanNo, d.id.toString()),
                       _kv(S.name, d.name),
+                      _kv(S.surety, d.surety),
                       _kv(S.totalAmount, money.format(d.principal)),
                       _kv(S.threeMonthInterest, money.format(d.interest)),
                       _kv(S.received, money.format(d.received)),

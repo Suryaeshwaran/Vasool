@@ -44,6 +44,7 @@ class MonthlyRepo {
     required double principal,
     required DateTime start,
     required int rate,
+    String surety = '',
   }) {
     return _db.runTransaction<int>((tx) async {
       final counter = _user.collection('meta').doc('monthlyCounter');
@@ -54,6 +55,7 @@ class MonthlyRepo {
       final m = MonthlyLoan(
         id: next,
         name: name,
+        surety: surety,
         principal: principal,
         start: start,
         rate: rate,
@@ -72,9 +74,11 @@ class MonthlyRepo {
     required double principal,
     required DateTime start,
     required int rate,
+    String surety = '',
   }) {
     return _col.doc('$id').update({
       'name': name,
+      'surety': surety,
       'principal': principal,
       'start': Timestamp.fromDate(start),
       'rate': rate,

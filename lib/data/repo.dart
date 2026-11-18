@@ -141,6 +141,7 @@ class Repo {
     required DateTime start,
     required DateTime end,
     String note = '',
+    String surety = '',
   }) {
     return _db.runTransaction<int>((tx) async {
       final counter = _user.collection('meta').doc('counter');
@@ -157,6 +158,7 @@ class Repo {
         brokerage: brokerage,
         interest: Calc.interest(principal),
         note: note,
+        surety: surety,
       );
       tx.set(_debtors.doc('$next'), d.toMap());
       return next;
@@ -204,6 +206,7 @@ class Repo {
     required DateTime start,
     required DateTime end,
     String note = '',
+    String surety = '',
   }) async {
     final dRef = _debtors.doc('$id');
     final pays = await dRef.collection('payments').get();
@@ -225,6 +228,7 @@ class Repo {
       'interest': Calc.interest(principal),
       'received': received,
       'note': note,
+      'surety': surety,
     });
     await batch.commit();
   }

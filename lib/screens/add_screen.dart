@@ -19,6 +19,7 @@ class AddScreen extends StatefulWidget {
 class _AddScreenState extends State<AddScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
+  final _surety = TextEditingController(); // ஜாமீன்
   final _amount = TextEditingController();
   final _brokerage = TextEditingController();
   final _note = TextEditingController(); // குறிப்பு
@@ -34,6 +35,7 @@ class _AddScreenState extends State<AddScreen> {
     final d = widget.editing;
     if (d != null) {
       _name.text = d.name;
+      _surety.text = d.surety;
       _amount.text = _num(d.principal);
       _brokerage.text = d.brokerage == 0 ? '' : _num(d.brokerage);
       _start = d.start;
@@ -44,6 +46,7 @@ class _AddScreenState extends State<AddScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _surety.dispose();
     _amount.dispose();
     _brokerage.dispose();
     _note.dispose();
@@ -108,6 +111,7 @@ class _AddScreenState extends State<AddScreen> {
       await Repo.i.update(
           id: editing.id,
           name: _name.text.trim(),
+          surety: _surety.text.trim(),
           principal: _p,
           brokerage: _b,
           start: _start!,
@@ -122,6 +126,7 @@ class _AddScreenState extends State<AddScreen> {
     setState(() => _saving = true);
     final id = await Repo.i.add(
         name: _name.text.trim(),
+        surety: _surety.text.trim(),
         principal: _p,
         brokerage: _b,
         start: _start!,
@@ -154,6 +159,12 @@ class _AddScreenState extends State<AddScreen> {
                       labelText: S.name, border: OutlineInputBorder()),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _surety,
+                  decoration: const InputDecoration(
+                      labelText: S.surety, border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

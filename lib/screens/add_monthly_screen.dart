@@ -21,6 +21,7 @@ class AddMonthlyScreen extends StatefulWidget {
 class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
+  final _surety = TextEditingController(); // ஜாமீன்
   final _amount = TextEditingController();
   DateTime? _start;
   int _rate = Calc.defaultMonthlyRate; // வட்டி % : 3 / 4 / 5 / 6
@@ -37,6 +38,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
     final e = widget.editing;
     if (e != null) {
       _name.text = e.name;
+      _surety.text = e.surety;
       _amount.text = _num(e.principal);
       _start = e.start;
       _rate = Calc.monthlyRates.contains(e.rate)
@@ -48,6 +50,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
   @override
   void dispose() {
     _name.dispose();
+    _surety.dispose();
     _amount.dispose();
     super.dispose();
   }
@@ -76,6 +79,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
         await MonthlyRepo.i
             .add(
                 name: _name.text.trim(),
+                surety: _surety.text.trim(),
                 principal: _p,
                 start: _start!,
                 rate: _rate)
@@ -85,6 +89,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
             .update(
                 id: editing.id,
                 name: _name.text.trim(),
+                surety: _surety.text.trim(),
                 principal: _p,
                 start: _start!,
                 rate: _rate)
@@ -137,6 +142,12 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
                       labelText: S.name, border: OutlineInputBorder()),
                   validator: (v) =>
                       (v == null || v.trim().isEmpty) ? 'Required' : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _surety,
+                  decoration: const InputDecoration(
+                      labelText: S.surety, border: OutlineInputBorder()),
                 ),
                 const SizedBox(height: 12),
                 TextFormField(

@@ -26,16 +26,13 @@ class S {
   static const note = 'குறிப்பு';
   static const person = 'நபர்';
   static const profit = 'லாபம்';
+  static const surety = 'ஜாமீன்';
   static const notes = 'குறிப்பு: கடன் வழங்கிய நாளிலிருந்து 117 நாட்களுக்கு மேல் கடந்தும், இதுவரை முழுமையாக வசூலாகாத மீதமுள்ள கடன் தொகைகளின் பட்டியல்.';
 
   // ---- Monthly: missed due dates ----
   /// Popup title: "! தவணை தவறியவர்கள் : count"
   static const overdueTitle = 'தவணை தவறியவர்கள்';
-  // static const overdueCountSuffix = 'பேர் தவணை தவறினர்';
    static const overdueBadge = 'தவணை தவறியது';
    static const monthsMissed = 'தவறிய மாதம்';
-  // static const overdueSince = 'முதல் தவணை';
-  // static const overdueInterest = 'நிலுவை வட்டி';
-  // static const days = 'நாள்';
-  // static const noOverdue = 'தவணை தவறியவர் யாரும் இல்லை';
+
 }

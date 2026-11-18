@@ -11,6 +11,7 @@ class Debtor {
   final double interest;
   final double received;
   final String note; // குறிப்பு (optional)
+  final String surety; // ஜாமீன் (optional)
 
   const Debtor({
     required this.id,
@@ -22,6 +23,7 @@ class Debtor {
     required this.interest,
     this.received = 0,
     this.note = '',
+    this.surety = '',
   });
 
   double get totalDue => Calc.totalDue(principal);
@@ -37,6 +39,7 @@ class Debtor {
         'interest': interest,
         'received': received,
         'note': note,
+        'surety': surety,
       };
 
   factory Debtor.fromMap(Map<String, dynamic> m) => Debtor(
@@ -50,5 +53,7 @@ class Debtor {
         received: (m['received'] as num).toDouble(),
         // entries saved before குறிப்பு existed have no note
         note: (m['note'] as String?) ?? '',
+        // entries saved before ஜாமீன் existed have no surety
+        surety: (m['surety'] as String?) ?? '',
       );
 }

@@ -12,6 +12,7 @@ DateTime addOneMonth(DateTime d) {
 class MonthlyLoan {
   final int id;
   final String name;
+  final String surety; // ஜாமீன் (optional)
   final double principal;
   final DateTime start;
   final int rate; // வட்டி % per month: 3, 4, 5 or 6
@@ -24,6 +25,7 @@ class MonthlyLoan {
     required this.principal,
     required this.start,
     required this.interest,
+    this.surety = '',
     this.rate = 3,
     this.collected = 0,
   });
@@ -34,6 +36,7 @@ class MonthlyLoan {
   Map<String, dynamic> toMap() => {
         'id': id,
         'name': name,
+        'surety': surety,
         'principal': principal,
         'start': Timestamp.fromDate(start),
         'rate': rate,
@@ -44,6 +47,8 @@ class MonthlyLoan {
   factory MonthlyLoan.fromMap(Map<String, dynamic> m) => MonthlyLoan(
         id: (m['id'] as num).toInt(),
         name: m['name'] as String,
+        // entries saved before ஜாமீன் existed have no surety
+        surety: (m['surety'] as String?) ?? '',
         principal: (m['principal'] as num).toDouble(),
         start: (m['start'] as Timestamp).toDate(),
         // entries saved before the combo existed were all 3%

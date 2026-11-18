@@ -62,6 +62,7 @@ class MonthlyDetailsView extends StatelessWidget {
                     padding: const EdgeInsets.all(12),
                     child: Column(children: [
                       _kv(S.name, l.name),
+                      _kv(S.surety, l.surety),
                       _kv(S.startDate, _fmt.format(l.start)),
                       _kv(S.totalAmount, money.format(l.principal)),
                       // rate shown with the label, e.g. மாத வட்டி (2 %)
