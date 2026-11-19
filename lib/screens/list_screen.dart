@@ -111,7 +111,7 @@ class _ListPaneState extends State<_ListPane> {
   _Sort _sort = _Sort.id;
 
   static const _hPad = 8.0;
-  static const _noColWidth = 64.0; // S.No column (wide enough for its title)
+  static const _noColWidth = 68.0; // S.No column (wide enough for its title)
   static const _pageSize = 50; // records shown per page
   int _page = 0; // 0 = 1-50, 1 = 51-100, ...
 
