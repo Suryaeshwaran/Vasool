@@ -7,6 +7,8 @@ import 'add_monthly_screen.dart';
 import 'home_screen.dart' show money;
 import 'monthly_details_screen.dart';
 
+enum _Filter { active, closed, all }
+
 class MonthlyListScreen extends StatefulWidget {
   const MonthlyListScreen({super.key});
 
@@ -18,9 +20,16 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
   late final Stream<List<MonthlyLoan>> _stream = MonthlyRepo.i.loans();
   int? _selected; // used on tablets (master-detail)
   String _q = '';
+  _Filter _filter = _Filter.active; // closed entries hidden by default
 
   // width of the left list panel on tablets
   static const double _leftPaneWidth = 480;
+
+  String _filterLabel(_Filter f) => switch (f) {
+        _Filter.active => 'Active',
+        _Filter.closed => 'Closed',
+        _Filter.all => 'All',
+      };
 
   void _open(MonthlyLoan l, bool wide) {
     if (wide) {
@@ -82,7 +91,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
   Widget _listPane(bool wide) {
     return Column(children: [
       Padding(
-        padding: const EdgeInsets.all(8),
+        padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
         child: TextField(
           onChanged: (v) => setState(() => _q = v),
           decoration: const InputDecoration(
@@ -92,6 +101,28 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
               isDense: true),
         ),
       ),
+      // ---- filter chips ----
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: [
+              for (final f in _Filter.values)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(_filterLabel(f)),
+                    selected: _filter == f,
+                    onSelected: (_) => setState(() => _filter = f),
+                  ),
+                ),
+            ]),
+          ),
+        ),
+      ),
+      const SizedBox(height: 4),
       Expanded(
         child: StreamBuilder<List<MonthlyLoan>>(
           stream: _stream,
@@ -101,9 +132,15 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
               return const Center(child: CircularProgressIndicator());
             }
             final q = _q.toLowerCase();
-            final items = snap.data!
-                .where((l) => q.isEmpty || l.name.toLowerCase().contains(q))
-                .toList();
+            final items = snap.data!.where((l) {
+              final okFilter = switch (_filter) {
+                _Filter.active => l.principal > 0,
+                _Filter.closed => l.principal <= 0,
+                _Filter.all => true,
+              };
+              final okQuery = q.isEmpty || l.name.toLowerCase().contains(q);
+              return okFilter && okQuery;
+            }).toList();
             if (items.isEmpty) {
               return const Center(child: Text('No entries'));
             }
@@ -122,23 +159,27 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
                   // header may wrap to two lines: keep cells vertically centred
                   defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   columnWidths: const {
-                    0: FixedColumnWidth(56), // S.No
+                    0: FixedColumnWidth(56), // loan no.
                     1: FlexColumnWidth(1), // name takes the remaining space
                     // fits a 7-digit amount (e.g. ₹12,34,567) on a phone
                     2: FixedColumnWidth(130),
                   },
                   children: [
                     _row(const [S.no, S.name, S.total], header: true),
-                    for (var i = 0; i < items.length; i++)
+                    for (final l in items)
                       _row(
                         [
-                          '${i + 1}', // S.No: row number
-                          items[i].name,
-                          money.format(items[i].principal),
+                          '${l.id}', // loan number (ID), not the row number
+                          l.name,
+                          money.format(l.principal),
                         ],
-                        selected: wide && items[i].id == _selected,
-                        overdueMonths: overdue[items[i].id]?.monthsMissed,
-                        onTap: () => _open(items[i], wide),
+                        selected: wide && l.id == _selected,
+                        // closed entries (total amount 0) are shown in grey
+                        closed: l.principal <= 0,
+                        overdueMonths: l.principal <= 0
+                            ? null
+                            : overdue[l.id]?.monthsMissed,
+                        onTap: () => _open(l, wide),
                       ),
                   ],
                 ),
@@ -152,12 +193,14 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
 
   /// Header cells are centred and may wrap onto a second line at word
   /// boundaries (e.g. "மொத்த" / "தொகை") - never split inside a word.
-  /// S.No data cells are centred; other data cells stay as before.
+  /// Loan-number data cells are centred; other data cells stay as before.
+  /// [closed] -> grey row (like fully paid rows in the DL list).
   /// [overdueMonths] != null -> red "missed due" badge in the name cell
   /// and a light red row background.
   TableRow _row(List<String> c,
       {bool header = false,
       bool selected = false,
+      bool closed = false,
       int? overdueMonths,
       VoidCallback? onTap}) {
     Widget cell(String t,
@@ -178,7 +221,9 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
           // smaller headers fit phones better; S.total one size smaller
           fontSize: header ? (small ? 11 : 12) : null,
           fontWeight: (header || red) ? FontWeight.bold : null,
-          color: red ? Colors.red.shade700 : null,
+          color: red
+              ? Colors.red.shade700
+              : (closed ? Colors.grey.shade600 : null),
         ),
       );
       final w = Padding(
@@ -202,7 +247,9 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
             ? Colors.green.shade100
             : (selected
                 ? Colors.green.shade50
-                : (overdueMonths != null ? Colors.red.shade50 : null)),
+                : (closed
+                    ? Colors.grey.shade300
+                    : (overdueMonths != null ? Colors.red.shade50 : null))),
       ),
       children: [
         cell(c[0], center: true),
