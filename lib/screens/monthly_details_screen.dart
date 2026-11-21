@@ -143,20 +143,20 @@ class MonthlyDetailsView extends StatelessWidget {
   /// (date left, amount right).
   static TableRow _row(List<String> c,
       {bool header = false, VoidCallback? onDelete}) {
-    Widget cell(String t, {bool right = false}) => Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          child: Text(
-            t,
-            textAlign: header
-                ? TextAlign.center
-                : (right ? TextAlign.right : TextAlign.left),
-            style: TextStyle(fontWeight: header ? FontWeight.bold : null),
-          ),
-        );
+        Widget cell(String t, {bool right = false, bool center = false}) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+              child: Text(
+                t,
+                textAlign: (header || center)
+                    ? TextAlign.center
+                    : (right ? TextAlign.right : TextAlign.left),
+                style: TextStyle(fontWeight: header ? FontWeight.bold : null),
+              ),
+            );
     return TableRow(
       decoration: BoxDecoration(color: header ? Colors.green.shade100 : null),
       children: [
-        cell(c[0]),
+        cell(c[0], center: true),
         cell(c[1], right: true),
         header
             ? const SizedBox.shrink()

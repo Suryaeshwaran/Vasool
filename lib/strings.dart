@@ -29,7 +29,7 @@ class S {
   static const surety = 'ஜாமீன்';
   static const notes = 'குறிப்பு: கடன் வழங்கிய நாளிலிருந்து 117 நாட்களுக்கு மேல் கடந்தும், இதுவரை முழுமையாக வசூலாகாத மீதமுள்ள கடன் தொகைகளின் பட்டியல்.';
   static const monthlyClosure ='இதனால் மொத்தத் தொகை பூஜ்ஜியமாகிவிடும்.';
-  static const finishAmount = 'முடிவு தொகை';
+  static const finishAmount = 'நிறைவு';
 
   // ---- Monthly: missed due dates ----
   /// Popup title: "! தவணை தவறியவர்கள் : count"
