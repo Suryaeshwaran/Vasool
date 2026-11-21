@@ -86,6 +86,15 @@ class MonthlyRepo {
     });
   }
 
+  /// Closes the entry: total amount (principal) and monthly interest become 0.
+  /// Payments and the collected total are kept as history.
+  Future<void> finishAmount(int id) {
+    return _col.doc('$id').update({
+      'principal': 0,
+      'interest': 0,
+    });
+  }
+
   /// Records an interest payment and adds it to the entry's collected total.
   Future<void> addPayment(int id, DateTime date, double amount) {
     return _db.runTransaction((tx) async {

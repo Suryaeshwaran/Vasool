@@ -61,6 +61,7 @@ class MonthlyDetailsView extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(12),
                     child: Column(children: [
+                      _kv(S.loanNo, '${l.id}'),
                       _kv(S.name, l.name),
                       _kv(S.surety, l.surety),
                       _kv(S.startDate, _fmt.format(l.start)),
@@ -72,12 +73,23 @@ class MonthlyDetailsView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 12),
+                // ---- Finish amount (closes the principal) ----
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                      backgroundColor: Colors.orange.shade800,
+                      padding: const EdgeInsets.symmetric(vertical: 14)),
+                  icon: const Icon(Icons.check_circle_outline),
+                  label: const Text(S.finishAmount),
+                  onPressed:
+                      l.principal == 0 ? null : () => _confirmFinish(context, l),
+                ),
+                const SizedBox(height: 12),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                       backgroundColor: Colors.green.shade700,
                       padding: const EdgeInsets.symmetric(vertical: 14)),
                   icon: const Icon(Icons.add_card),
-                  label: const Text('Record Payment'),
+                  label: const Text(S.monthlyInterest),
                   onPressed: () => _record(context, l, pays),
                 ),
                 const SizedBox(height: 16),
@@ -167,6 +179,28 @@ class MonthlyDetailsView extends StatelessWidget {
             .showSnackBar(SnackBar(content: Text('Failed: $e')));
       }
     }
+  }
+
+  /// Finish Amount: confirm, then set principal (S.totalAmount) to 0.
+  Future<void> _confirmFinish(BuildContext context, MonthlyLoan l) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text(S.finishAmount),
+        content: const Text(S.monthlyClosure),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('No')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Yes'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await _run(context, () => MonthlyRepo.i.finishAmount(l.id));
   }
 
   /// Record Payment: date (first = start + 1 month, next = last payment
