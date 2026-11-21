@@ -120,127 +120,284 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+      body: Column(
+        children: [
+          // ---------------- Hero banner (tap to edit) ----------------
+          const _HeroBanner(),
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    // ---------------- Daily ----------------
+                    const _SectionDivider('Daily-DL'),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _MenuButton(
+                            icon: Icons.person_add_alt_1,
+                            label: 'Add New',
+                            onTap: () => _open(context, const AddScreen()),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _MenuButton(
+                            icon: Icons.list_alt,
+                            label: 'List',
+                            onTap: () => _open(context, const ListScreen()),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _MenuButton(
+                            icon: Icons.bar_chart,
+                            label: 'Reports',
+                            onTap: () =>
+                                _open(context, const ReportsScreen()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                    // ---------------- Monthly ----------------
+                    const _SectionDivider('Monthly'),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _MenuButton(
+                            icon: Icons.person_add_alt_1,
+                            label: 'Add New',
+                            onTap: () =>
+                                _open(context, const AddMonthlyScreen()),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _MenuButton(
+                            icon: Icons.list_alt,
+                            label: 'List',
+                            onTap: () =>
+                                _open(context, const MonthlyListScreen()),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _MenuButton(
+                            icon: Icons.bar_chart,
+                            label: 'Reports',
+                            onTap: () =>
+                                _open(context, const MonthlyReportsScreen()),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 28),
+                    // ---------------- Pending DL ----------------
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: _bigButtonStyle,
+                        onPressed: () =>
+                            _open(context, const PendingDlScreen()),
+                        child: const Text('Outstanding Amounts',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // ---------------- Statement ----------------
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: _bigButtonStyle,
+                        onPressed: () =>
+                            _open(context, const StatementScreen()),
+                        child: const Text('Statement',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    // ---------------- Show / Hide Profits ----------------
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: _bigButtonStyle,
+                        onPressed: () =>
+                            setState(() => _showStats = !_showStats),
+                        child: Text(
+                            _showStats ? 'Hide Profits' : 'Show Profits',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                    if (_showStats) ...[
+                      const SizedBox(height: 12),
+                      const _Dashboard(),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Banner below the app bar: same colour as the app bar, curved bottom edge.
+/// Text + font size are stored at users/{uid}/meta/company; tap to edit.
+class _HeroBanner extends StatefulWidget {
+  const _HeroBanner();
+
+  @override
+  State<_HeroBanner> createState() => _HeroBannerState();
+}
+
+class _HeroBannerState extends State<_HeroBanner> {
+  late final Stream<({String name, double size})> _stream = Repo.i.company();
+
+  // allowed font size range in the edit dialog
+  static const double _minSize = 12;
+  static const double _maxSize = 40;
+
+  static String _sizeText(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 1);
+
+  Future<void> _edit(String name, double size) async {
+    final nameCtl = TextEditingController(text: name);
+    final sizeCtl = TextEditingController(text: _sizeText(size));
+    String? nameErr, sizeErr;
+
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Edit banner'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              // ---------------- Daily ----------------
-              const _SectionDivider('Daily-DL'),
+              TextField(
+                controller: nameCtl,
+                autofocus: true,
+                textCapitalization: TextCapitalization.words,
+                decoration: InputDecoration(
+                    labelText: 'Text',
+                    errorText: nameErr,
+                    border: const OutlineInputBorder()),
+              ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MenuButton(
-                      icon: Icons.person_add_alt_1,
-                      label: 'Add New',
-                      onTap: () => _open(context, const AddScreen()),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _MenuButton(
-                      icon: Icons.list_alt,
-                      label: 'List',
-                      onTap: () => _open(context, const ListScreen()),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _MenuButton(
-                      icon: Icons.bar_chart,
-                      label: 'Reports',
-                      onTap: () => _open(context, const ReportsScreen()),
-                    ),
-                  ),
+              TextField(
+                controller: sizeCtl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
                 ],
+                decoration: InputDecoration(
+                    labelText: 'Font size (${_sizeText(_minSize)}-'
+                        '${_sizeText(_maxSize)})',
+                    errorText: sizeErr,
+                    border: const OutlineInputBorder()),
               ),
-              const SizedBox(height: 28),
-              // ---------------- Monthly ----------------
-              const _SectionDivider('Monthly'),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: _MenuButton(
-                      icon: Icons.person_add_alt_1,
-                      label: 'Add New',
-                      onTap: () => _open(context, const AddMonthlyScreen()),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _MenuButton(
-                      icon: Icons.list_alt,
-                      label: 'List',
-                      onTap: () => _open(context, const MonthlyListScreen()),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _MenuButton(
-                      icon: Icons.bar_chart,
-                      label: 'Reports',
-                      onTap: () =>
-                          _open(context, const MonthlyReportsScreen()),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 28),
-              // ---------------- Pending DL ----------------
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: _bigButtonStyle,
-                  onPressed: () => _open(context, const PendingDlScreen()),
-                  child: const Text('Outstanding Amounts',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              // ---------------- Statement ----------------
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: _bigButtonStyle,
-                  onPressed: () => _open(context, const StatementScreen()),
-                  child: const Text('Statement',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600)),
-                ),
-              ),
-              const SizedBox(height: 12),
-              // ---------------- Show / Hide Profits ----------------
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: _bigButtonStyle,
-                  onPressed: () => setState(() => _showStats = !_showStats),
-                  child: Text(_showStats ? 'Hide Profits' : 'Show Profits',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600)),
-                ),
-              ),
-              if (_showStats) ...[
-                const SizedBox(height: 12),
-                const _Dashboard(),
-              ],
             ],
           ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () {
+                final n = nameCtl.text.trim();
+                final s = double.tryParse(sizeCtl.text);
+                setD(() {
+                  nameErr = n.isEmpty ? 'Enter text' : null;
+                  sizeErr = (s == null || s < _minSize || s > _maxSize)
+                      ? 'Enter ${_sizeText(_minSize)} to ${_sizeText(_maxSize)}'
+                      : null;
+                });
+                if (nameErr == null && sizeErr == null) {
+                  Navigator.pop(ctx, true);
+                }
+              },
+              child: const Text('Save'),
+            ),
+          ],
         ),
       ),
+    );
+    if (ok != true) return;
+    try {
+      await Repo.i.setCompany(nameCtl.text.trim(), double.parse(sizeCtl.text));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Save failed: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<({String name, double size})>(
+      stream: _stream,
+      builder: (context, snap) {
+        final c = snap.data;
+        // green -> near-black gradient, so it differs from the flat app bar
+        return Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [Color(0xFF0F6E13), Color(0xFF04140A)],
+            ),
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+            boxShadow: [
+              BoxShadow(
+                  color: Colors.black38, blurRadius: 8, offset: Offset(0, 3)),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius:
+                const BorderRadius.vertical(bottom: Radius.circular(32)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: c == null ? null : () => _edit(c.name, c.size),
+              child: Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(minHeight: 72),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: Text(
+                  c?.name ?? '',
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: c?.size ?? Repo.defaultCompanySize,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
