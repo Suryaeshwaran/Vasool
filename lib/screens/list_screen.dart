@@ -407,8 +407,8 @@ class _ListPaneState extends State<_ListPane> {
           header ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
       children: [
         SizedBox(width: _noColWidth, child: cell(c[0], center: true)),
-        Expanded(flex: 16, child: cell(c[1])),
-        Expanded(flex: 10, child: cell(c[2], right: true, small: true)),
+        Expanded(flex: 14, child: cell(c[1])),
+        Expanded(flex: 12, child: cell(c[2], right: true, small: true)),
         Expanded(
             flex: 10, child: cell(c[3], right: true, due: !header, last: true)),
       ],
