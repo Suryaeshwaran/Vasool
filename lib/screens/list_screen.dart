@@ -260,49 +260,40 @@ class _ListPaneState extends State<_ListPane> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Text(
-                  '${S.person} : ${filtered.length}   ·  ${S.due} ${money.format(due)}',
+                  '${S.person} : ${filtered.length}   /  ${S.due} ${money.format(due)}',
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
               // ---- pager: < 51-100 of 230 > (hidden when 50 or fewer) ----
-              if (filtered.length > _pageSize)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Text('List:',
-                          style: TextStyle(fontWeight: FontWeight.w600)),
-                      const SizedBox(width: 8),
-                      IconButton(
-                        tooltip: 'Previous ${_pageSize}',
-                        icon: const Icon(Icons.chevron_left),
-                        // disabled on the first page
-                        onPressed: page > 0
-                            ? () => setState(() {
-                                  _page = page - 1;
-                                  if (_sc.hasClients) _sc.jumpTo(0);
-                                })
-                            : null,
-                      ),
-                      Text(
-                        '${start + 1}-$end of ${filtered.length}',
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      IconButton(
-                        tooltip: 'Next ${_pageSize}',
-                        icon: const Icon(Icons.chevron_right),
-                        // disabled on the last page
-                        onPressed: page < pages - 1
-                            ? () => setState(() {
-                                  _page = page + 1;
-                                  if (_sc.hasClients) _sc.jumpTo(0);
-                                })
-                            : null,
-                      ),
-                    ],
-                  ),
+            if (filtered.length > _pageSize)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    IconButton(
+                      tooltip: 'Previous',
+                      icon: const Icon(Icons.chevron_left),
+                      onPressed: page > 0
+                          ? () => setState(() {
+                                _page = page - 1;
+                                if (_sc.hasClients) _sc.jumpTo(0);
+                              })
+                          : null,
+                    ),
+                    IconButton(
+                      tooltip: 'Next',
+                      icon: const Icon(Icons.chevron_right),
+                      onPressed: page < pages - 1
+                          ? () => setState(() {
+                                _page = page + 1;
+                                if (_sc.hasClients) _sc.jumpTo(0);
+                              })
+                          : null,
+                    ),
+                  ],
                 ),
+              ),
               // ---- sticky header (outside the scrolling list) ----
               Padding(
                 padding: const EdgeInsets.fromLTRB(_hPad, 6, _hPad, 0),
