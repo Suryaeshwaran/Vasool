@@ -101,26 +101,6 @@ class Repo {
   Future<void> setCapital(double amount) =>
       _user.collection('meta').doc('capital').set({'amount': amount});
 
-  /// Home-screen banner text + font size, stored at users/{uid}/meta/company
-  /// as { name: String, size: number }. Falls back to the defaults below.
-  static const defaultCompanyName = 'Vasool FinCrop Ltd';
-  static const defaultCompanySize = 18.0;
-
-  Stream<({String name, double size})> company() => _user
-      .collection('meta')
-      .doc('company')
-      .snapshots()
-      .map((d) => (
-            name: (d.data()?['name'] as String?) ?? defaultCompanyName,
-            size: (d.data()?['size'] as num?)?.toDouble() ??
-                defaultCompanySize,
-          ));
-
-  Future<void> setCompany(String name, double size) => _user
-      .collection('meta')
-      .doc('company')
-      .set({'name': name, 'size': size});
-
   /// Counters (last used IDs). Next new ID = value + 1.
   /// Read straight from the server (a cached snapshot can be empty).
   Future<List<int>> loadCounters() async {
