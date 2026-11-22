@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -25,6 +27,7 @@ class _AddScreenState extends State<AddScreen> {
   final _note = TextEditingController(); // குறிப்பு
   DateTime? _start;
   bool _saving = false;
+  bool _offline = false; // true when server is unreachable
   final _fmt = DateFormat('dd-MM-yyyy');
 
   static String _num(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 2);
@@ -41,6 +44,38 @@ class _AddScreenState extends State<AddScreen> {
       _start = d.start;
       _note.text = d.note;
     }
+    // For new records only: probe the server so the user knows right away
+    // whether adding will work before they fill in the whole form.
+    if (d == null) _checkConnectivity();
+  }
+
+  /// Quick server probe: try to fetch the counter doc.
+  /// Sets _offline = true if the server is unreachable.
+  Future<void> _checkConnectivity() async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(Repo.i.uid)
+          .collection('meta')
+          .doc('counter')
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 5));
+      if (mounted) setState(() => _offline = false);
+    } catch (_) {
+      if (mounted) setState(() => _offline = true);
+    }
+  }
+
+  /// Returns true if the exception means "no internet" rather than
+  /// some other Firestore or logic error.
+  static bool _isOfflineError(Object e) {
+    if (e is TimeoutException) return true;
+    if (e is FirebaseException) {
+      return e.code == 'unavailable' ||
+          e.code == 'deadline-exceeded' ||
+          e.code == 'failed-precondition';
+    }
+    return false;
   }
 
   @override
@@ -108,6 +143,7 @@ class _AddScreenState extends State<AddScreen> {
         if (ok != true) return;
       }
       setState(() => _saving = true);
+      // Edits work offline (plain batch write, no counter read needed).
       await Repo.i.update(
           id: editing.id,
           name: _name.text.trim(),
@@ -123,19 +159,35 @@ class _AddScreenState extends State<AddScreen> {
       Navigator.pop(context);
       return;
     }
+    // --- New record: requires server for the counter transaction ---
     setState(() => _saving = true);
-    final id = await Repo.i.add(
-        name: _name.text.trim(),
-        surety: _surety.text.trim(),
-        principal: _p,
-        brokerage: _b,
-        start: _start!,
-        end: _end!,
-        note: _note.text.trim());
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text('Saved  ID $id')));
-    Navigator.pop(context);
+    try {
+      final id = await Repo.i.add(
+          name: _name.text.trim(),
+          surety: _surety.text.trim(),
+          principal: _p,
+          brokerage: _b,
+          start: _start!,
+          end: _end!,
+          note: _note.text.trim());
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Saved  ID $id')));
+      Navigator.pop(context);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        if (_isOfflineError(e)) _offline = true;
+      });
+      final msg = _isOfflineError(e)
+          ? 'Internet needed to add a new person'
+          : 'Could not save: $e';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(msg),
+        duration: const Duration(seconds: 4),
+      ));
+    }
   }
 
   @override
@@ -153,6 +205,40 @@ class _AddScreenState extends State<AddScreen> {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
+                // Show an offline warning banner only on the Add New screen
+                // (editing works offline, so no banner needed there).
+                if (widget.editing == null && _offline)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.orange.shade50,
+                      border: Border.all(color: Colors.orange.shade300),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.wifi_off,
+                            color: Colors.orange.shade700, size: 20),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            'No internet connection — adding a new person requires internet.',
+                            style: TextStyle(
+                                color: Colors.orange.shade800, fontSize: 13),
+                          ),
+                        ),
+                        IconButton(
+                          icon:
+                              Icon(Icons.refresh, color: Colors.orange.shade700),
+                          iconSize: 20,
+                          tooltip: 'Retry',
+                          onPressed: _checkConnectivity,
+                        ),
+                      ],
+                    ),
+                  ),
                 TextFormField(
                   controller: _name,
                   decoration: const InputDecoration(

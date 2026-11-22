@@ -1,4 +1,5 @@
 import 'firebase_options.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,13 @@ import 'strings.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform); // uses android/app/google-services.json
+  // Enable offline persistence so edits and payments survive brief disconnects.
+  // New-record creation (which needs a server-side counter) will time out fast
+  // and show an error rather than silently queue a write with a wrong ID.
+  FirebaseFirestore.instance.settings = const Settings(
+    persistenceEnabled: true,
+    cacheSizeBytes: Settings.CACHE_SIZE_UNLIMITED,
+  );
   runApp(const Vasool());
 }
 

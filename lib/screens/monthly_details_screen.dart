@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -170,13 +172,26 @@ class MonthlyDetailsView extends StatelessWidget {
     );
   }
 
+  static bool _isOfflineError(Object e) {
+    if (e is TimeoutException) return true;
+    if (e is FirebaseException) {
+      return e.code == 'unavailable' ||
+          e.code == 'deadline-exceeded' ||
+          e.code == 'failed-precondition';
+    }
+    return false;
+  }
+
   Future<void> _run(BuildContext context, Future<void> Function() f) async {
     try {
       await f();
     } catch (e) {
       if (context.mounted) {
+        final msg = _isOfflineError(e)
+            ? 'Internet needed to record a payment'
+            : 'Failed: $e';
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Failed: $e')));
+            .showSnackBar(SnackBar(content: Text(msg)));
       }
     }
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -203,7 +205,34 @@ class DetailsView extends StatelessWidget {
         ],
       ),
     );
-    if (v != null) await Repo.i.setPayment(id, day, v);
+    if (v != null) {
+      try {
+        await Repo.i.setPayment(id, day, v);
+      } on TimeoutException {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Internet needed to record a payment'),
+          duration: Duration(seconds: 4),
+        ));
+      } on FirebaseException catch (e) {
+        if (!context.mounted) return;
+        final msg = (e.code == 'unavailable' ||
+                e.code == 'deadline-exceeded' ||
+                e.code == 'failed-precondition')
+            ? 'Internet needed to record a payment'
+            : 'Could not save: ${e.message ?? e.code}';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(msg),
+          duration: const Duration(seconds: 4),
+        ));
+      } catch (e) {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Could not save: $e'),
+          duration: const Duration(seconds: 4),
+        ));
+      }
+    }
   }
 
   Future<void> _confirmDelete(BuildContext context, Debtor d) async {

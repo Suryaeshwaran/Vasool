@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:intl/intl.dart';
 import '../calc.dart';
@@ -154,6 +156,8 @@ class Repo {
   }
 
   /// Creates a debtor with the next ID (101, 102, ...). Returns the new ID.
+  /// Requires a live server connection (transaction); throws TimeoutException
+  /// after 8 s if offline so the calling screen can show a friendly message.
   Future<int> add({
     required String name,
     required double principal,
@@ -182,26 +186,45 @@ class Repo {
       );
       tx.set(_debtors.doc('$next'), d.toMap());
       return next;
-    });
+    }).timeout(const Duration(seconds: 8));
   }
 
-  /// Sets the received amount for one date (0 removes it) and
-  /// keeps the debtor's running total in sync.
-  Future<void> setPayment(int id, DateTime date, double amount) {
-    return _db.runTransaction((tx) async {
-      final dRef = _debtors.doc('$id');
-      final pRef = dRef.collection('payments').doc(dayKey(date));
-      final pSnap = await tx.get(pRef);
-      final dSnap = await tx.get(dRef);
-      final old = (pSnap.data()?['amount'] as num?)?.toDouble() ?? 0;
-      final total = (dSnap.data()!['received'] as num).toDouble();
-      if (amount == 0) {
-        tx.delete(pRef);
-      } else {
-        tx.set(pRef, {'date': Timestamp.fromDate(date), 'amount': amount});
-      }
-      tx.update(dRef, {'received': total - old + amount});
-    });
+  /// Sets the received amount for one date (0 removes it) and keeps the
+  /// debtor's running total in sync via FieldValue.increment.
+  ///
+  /// WORKS OFFLINE: uses a write batch (not a transaction) and does NOT wait
+  /// for server acknowledgement. Firestore applies the write to the local
+  /// cache immediately, so the StreamBuilders refresh at once, and the write
+  /// syncs automatically when the connection returns.
+  Future<void> setPayment(int id, DateTime date, double amount) async {
+    final dRef = _debtors.doc('$id');
+    final pRef = dRef.collection('payments').doc(dayKey(date));
+
+    // Previous amount: read from the local cache only (never blocks offline).
+    // If the doc isn't cached / doesn't exist, treat it as 0.
+    var old = 0.0;
+    try {
+      final pSnap = await pRef.get(const GetOptions(source: Source.cache));
+      old = (pSnap.data()?['amount'] as num?)?.toDouble() ?? 0;
+    } catch (_) {}
+
+    final delta = amount - old; // positive = more paid, negative = less/removed
+
+    final batch = _db.batch();
+    if (amount == 0) {
+      batch.delete(pRef);
+    } else {
+      batch.set(pRef, {'date': Timestamp.fromDate(date), 'amount': amount});
+    }
+    // FieldValue.increment is safe for concurrent writes from two devices
+    // and works offline.
+    batch.update(dRef, {'received': FieldValue.increment(delta)});
+
+    // Do NOT await commit(): offline it only completes after the server
+    // acknowledges. Local cache is already updated. Log sync errors only.
+    unawaited(batch.commit().catchError((Object e) {
+      debugPrint('setPayment sync failed: $e');
+    }));
   }
 
   /// A payment is shown in the table only for dates AFTER the start date
@@ -267,5 +290,46 @@ class Repo {
       await batch.commit();
     }
     await dRef.delete();
+  }
+
+  // ---------------------------------------------------------------------------
+  // DEBUG-ONLY: run once after migrating existing data to sync the counters
+  // with the highest ID already in each collection.
+  //
+  // How to run (debug build only):
+  //   1. Add a temporary button/gesture in any screen, e.g. in home_screen.dart:
+  //        if (kDebugMode)
+  //          TextButton(
+  //            onPressed: Repo.i.debugSyncCounters,
+  //            child: const Text('Sync counters'),
+  //          ),
+  //   2. Tap it once while online.  Remove the button afterwards.
+  // ---------------------------------------------------------------------------
+  Future<void> debugSyncCounters() async {
+    assert(() {
+      debugPrint('debugSyncCounters: starting…');
+      return true;
+    }());
+    if (!kDebugMode) return;
+
+    // Find max debtor id
+    final debtorSnap = await _debtors.get();
+    int maxDebtorId = 100;
+    for (final d in debtorSnap.docs) {
+      final id = (d.data()['id'] as num?)?.toInt() ?? 0;
+      if (id > maxDebtorId) maxDebtorId = id;
+    }
+
+    // Find max monthly id
+    final monthlySnap = await _user.collection('monthly').get();
+    int maxMonthlyId = 0;
+    for (final d in monthlySnap.docs) {
+      final id = (d.data()['id'] as num?)?.toInt() ?? 0;
+      if (id > maxMonthlyId) maxMonthlyId = id;
+    }
+
+    await setCounters(daily: maxDebtorId, monthly: maxMonthlyId);
+    debugPrint(
+        'debugSyncCounters: done — lastDebtorId=$maxDebtorId, lastMonthlyId=$maxMonthlyId');
   }
 }

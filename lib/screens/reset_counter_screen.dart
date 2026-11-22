@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../data/repo.dart';
@@ -14,12 +15,33 @@ class _ResetCounterScreenState extends State<ResetCounterScreen> {
   final _daily = TextEditingController();
   final _monthly = TextEditingController();
   bool _loaded = false, _saving = false;
+  bool _offline = false; // true when server is unreachable
   int _origD = 0, _origM = 0; // values loaded from the DB
 
   @override
   void initState() {
     super.initState();
-    Repo.i.loadCounters().then((v) {
+    _load();
+  }
+
+  /// Probes the server first; if reachable, loads the counters.
+  /// If not, shows the offline banner and keeps Save disabled.
+  Future<void> _load() async {
+    try {
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(Repo.i.uid)
+          .collection('meta')
+          .doc('counter')
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 5));
+    } catch (_) {
+      if (mounted) setState(() => _offline = true);
+      return;
+    }
+    if (mounted) setState(() => _offline = false);
+    try {
+      final v = await Repo.i.loadCounters();
       if (!mounted) return;
       setState(() {
         _origD = v[0];
@@ -28,11 +50,11 @@ class _ResetCounterScreenState extends State<ResetCounterScreen> {
         _monthly.text = '${v[1]}';
         _loaded = true;
       });
-    }).catchError((e) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Load failed: $e')));
-    });
+    }
   }
 
   @override
@@ -112,6 +134,38 @@ class _ResetCounterScreenState extends State<ResetCounterScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              if (_offline)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.orange.shade50,
+                    border: Border.all(color: Colors.orange.shade300),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.wifi_off,
+                          color: Colors.orange.shade700, size: 20),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'No internet connection - Refresh Needs to be Online',
+                          style: TextStyle(
+                              color: Colors.orange.shade800, fontSize: 13),
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(Icons.refresh,
+                            color: Colors.orange.shade700),
+                        iconSize: 20,
+                        tooltip: 'Retry',
+                        onPressed: _load,
+                      ),
+                    ],
+                  ),
+                ),
               _field('Daily-DL (last ID)', _daily),
               const SizedBox(height: 16),
               _field('Monthly (last ID)', _monthly),
@@ -120,7 +174,7 @@ class _ResetCounterScreenState extends State<ResetCounterScreen> {
                   style: TextStyle(color: Colors.black54, fontSize: 12)),
               const SizedBox(height: 20),
               FilledButton(
-                onPressed: (_loaded && !_saving) ? _save : null,
+                onPressed: (_loaded && !_saving && !_offline) ? _save : null,
                 child: const Text('Save'),
               ),
             ],

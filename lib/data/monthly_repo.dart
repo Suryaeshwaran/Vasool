@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import '../calc.dart';
 import '../models/monthly_loan.dart';
 import 'repo.dart';
@@ -16,8 +18,6 @@ class MonthlyRepo {
       _db.collection('users').doc(Repo.i.uid);
   CollectionReference<Map<String, dynamic>> get _col =>
       _user.collection('monthly');
-
-  static double _r(double v) => (v * 100).roundToDouble() / 100;
 
   Stream<List<MonthlyLoan>> loans() => _col
       .orderBy('id')
@@ -39,6 +39,8 @@ class MonthlyRepo {
           s.docs.map((d) => MonthlyPayment.fromDoc(d.id, d.data())).toList());
 
   /// Creates a monthly entry with the next ID (1, 2, 3, ...). Returns the ID.
+  /// Requires a live server connection (transaction); throws TimeoutException
+  /// after 8 s if offline so the calling screen can show a friendly message.
   Future<int> add({
     required String name,
     required double principal,
@@ -63,7 +65,7 @@ class MonthlyRepo {
       );
       tx.set(_col.doc('$next'), m.toMap());
       return next;
-    });
+    }).timeout(const Duration(seconds: 8));
   }
 
   /// Edits name / amount / start date. மாத வட்டி is recalculated;
@@ -95,32 +97,51 @@ class MonthlyRepo {
     });
   }
 
-  /// Records an interest payment and adds it to the entry's collected total.
-  Future<void> addPayment(int id, DateTime date, double amount) {
-    return _db.runTransaction((tx) async {
-      final dRef = _col.doc('$id');
-      final pRef = dRef.collection('payments').doc();
-      final dSnap = await tx.get(dRef);
-      final collected = (dSnap.data()?['collected'] as num?)?.toDouble() ?? 0;
-      tx.set(pRef, {'date': Timestamp.fromDate(date), 'amount': amount});
-      tx.update(dRef, {'collected': _r(collected + amount)});
-    });
+  /// Records an interest payment and adds it to the entry's collected total
+  /// via FieldValue.increment so two devices paying simultaneously stay safe.
+  ///
+  /// WORKS OFFLINE: uses a write batch (not a transaction) and does NOT wait
+  /// for server acknowledgement. The local cache is updated immediately, so
+  /// the screen refreshes at once; the write syncs when back online.
+  Future<void> addPayment(int id, DateTime date, double amount) async {
+    final dRef = _col.doc('$id');
+    final pRef = dRef.collection('payments').doc(); // ID is generated locally
+
+    final batch = _db.batch();
+    batch.set(pRef, {'date': Timestamp.fromDate(date), 'amount': amount});
+    batch.update(dRef, {'collected': FieldValue.increment(amount)});
+
+    // Not awaited: offline, commit() only completes after server ack.
+    unawaited(batch.commit().catchError((Object e) {
+      debugPrint('addPayment sync failed: $e');
+    }));
   }
 
   /// Deletes one payment and takes it off the collected total.
-  Future<void> deletePayment(int id, String paymentId) {
-    return _db.runTransaction((tx) async {
-      final dRef = _col.doc('$id');
-      final pRef = dRef.collection('payments').doc(paymentId);
-      final pSnap = await tx.get(pRef);
-      final dSnap = await tx.get(dRef);
+  ///
+  /// WORKS OFFLINE: the amount is read from the local cache (the payment list
+  /// is already cached because the screen streams it), then a batch is queued.
+  Future<void> deletePayment(int id, String paymentId) async {
+    final dRef = _col.doc('$id');
+    final pRef = dRef.collection('payments').doc(paymentId);
+
+    double amount;
+    try {
+      final pSnap = await pRef.get(const GetOptions(source: Source.cache));
       if (!pSnap.exists) return;
-      final amount = (pSnap.data()!['amount'] as num).toDouble();
-      final collected = (dSnap.data()?['collected'] as num?)?.toDouble() ?? 0;
-      final left = _r(collected - amount);
-      tx.delete(pRef);
-      tx.update(dRef, {'collected': left < 0 ? 0 : left});
-    });
+      amount = (pSnap.data()!['amount'] as num).toDouble();
+    } catch (_) {
+      return; // not in cache -> nothing to delete locally
+    }
+
+    final batch = _db.batch();
+    batch.delete(pRef);
+    // The UI clamps display to 0, so a negative edge case is harmless.
+    batch.update(dRef, {'collected': FieldValue.increment(-amount)});
+
+    unawaited(batch.commit().catchError((Object e) {
+      debugPrint('deletePayment sync failed: $e');
+    }));
   }
 
   /// Permanently deletes an entry AND all of its payments.
