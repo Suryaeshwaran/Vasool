@@ -28,8 +28,10 @@ Vasool supports offline functionality, allowing users to access and manage previ
 
 - **DL List:** View the last viewed DL list.
 - **DL Details:** View and edit person details.
+- **DL Details:** Updating income.
 - **Monthly List:** View the last viewed Monthly list.
 - **Monthly Details:** View, edit, and update `finalAmount`.
+- **Monthly Details:** Updating `monthlyInterest`.
 - **Reports:** View DL and Monthly reports.
 - **Outstanding Amounts:** View data from cached memory.
 - **Statement:** View data from cached memory.
@@ -39,8 +41,6 @@ Vasool supports offline functionality, allowing users to access and manage previ
 
 - **Add New Debtor:** Add new debtors in both DL and Monthly.
 - **View / Reset Counter:** Requires an active internet connection.
-- **DL Details:** Updating income.
-- **Monthly Details:** Updating `monthlyInterest`.
   
 ## Tech stack
 
