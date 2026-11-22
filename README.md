@@ -20,6 +20,28 @@ It keeps track of each person who has taken a loan, their daily payments, and wh
 - Phone and tablet layouts: full-screen details on phones, list and details side by side on tablets
 - Data stored in Cloud Firestore, with live updates
 
+## Offline Support
+
+Vasool supports offline functionality, allowing users to access and manage previously loaded data without an internet connection.
+
+### What Works Offline
+
+- **DL List:** View the last viewed DL list.
+- **DL Details:** View and edit person details.
+- **Monthly List:** View the last viewed Monthly list.
+- **Monthly Details:** View, edit, and update `finalAmount`.
+- **Reports:** View DL and Monthly reports.
+- **Outstanding Amounts:** View data from cached memory.
+- **Statement:** View data from cached memory.
+- **Show Profits:** View data from cached memory.
+
+### What Requires an Internet Connection
+
+- **Add New Debtor:** Add new debtors in both DL and Monthly.
+- **View / Reset Counter:** Requires an active internet connection.
+- **DL Details:** Updating income.
+- **Monthly Details:** Updating `monthlyInterest`.
+  
 ## Tech stack
 
 - Flutter (Dart)
