@@ -96,7 +96,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
           onChanged: (v) => setState(() => _q = v),
           decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
-              hintText: 'Search name',
+              hintText: 'Search Name / ID / surety',
               border: OutlineInputBorder(),
               isDense: true),
         ),
@@ -138,7 +138,11 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
                 _Filter.closed => l.principal <= 0,
                 _Filter.all => true,
               };
-              final okQuery = q.isEmpty || l.name.toLowerCase().contains(q);
+              // search covers name, ID and surety (ஜாமீன்)
+              final okQuery = q.isEmpty ||
+                  l.name.toLowerCase().contains(q) ||
+                  '${l.id}'.contains(q) ||
+                  l.surety.toLowerCase().contains(q);
               return okFilter && okQuery;
             }).toList();
             if (items.isEmpty) {
