@@ -164,8 +164,11 @@ class _ListPaneState extends State<_ListPane> {
         _Filter.paid => d.balance <= 0,
         _Filter.all => true,
       };
-      final okQuery =
-          q.isEmpty || d.name.toLowerCase().contains(q) || '${d.id}'.contains(q);
+      // search covers name, ID and surety (ஜாமீன்)
+      final okQuery = q.isEmpty ||
+          d.name.toLowerCase().contains(q) ||
+          '${d.id}'.contains(q) ||
+          d.surety.toLowerCase().contains(q);
       return okFilter && okQuery;
     }).toList();
     switch (_sort) {
@@ -190,7 +193,7 @@ class _ListPaneState extends State<_ListPane> {
           onChanged: widget.onQuery,
           decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
-              hintText: 'Search name / ID',
+              hintText: 'Search name / ID / surety',
               border: OutlineInputBorder(),
               isDense: true),
         ),
@@ -253,26 +256,23 @@ class _ListPaneState extends State<_ListPane> {
             final items = filtered.sublist(start, end);
 
             return Column(children: [
-              // ---- summary strip ----
+              // ---- summary strip + pager (same line, pager on the right) ----
               Container(
                 width: double.infinity,
                 color: Colors.green.shade50,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                child: Text(
-                  '${S.person} : ${filtered.length}   /  ${S.due} ${money.format(due)}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ),
-              // ---- pager: < 51-100 of 230 > (hidden when 50 or fewer) ----
-            if (filtered.length > _pageSize)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 0, 8, 0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
+                padding: const EdgeInsets.fromLTRB(12, 0, 4, 0),
+                constraints: const BoxConstraints(minHeight: 36),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                      '${S.person} : ${filtered.length}   /  ${S.due} ${money.format(due)}',
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  if (filtered.length > _pageSize) ...[
                     IconButton(
                       tooltip: 'Previous',
+                      visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.chevron_left),
                       onPressed: page > 0
                           ? () => setState(() {
@@ -283,6 +283,7 @@ class _ListPaneState extends State<_ListPane> {
                     ),
                     IconButton(
                       tooltip: 'Next',
+                      visualDensity: VisualDensity.compact,
                       icon: const Icon(Icons.chevron_right),
                       onPressed: page < pages - 1
                           ? () => setState(() {
@@ -292,7 +293,7 @@ class _ListPaneState extends State<_ListPane> {
                           : null,
                     ),
                   ],
-                ),
+                ]),
               ),
               // ---- sticky header (outside the scrolling list) ----
               Padding(
@@ -395,7 +396,11 @@ class _ListPaneState extends State<_ListPane> {
             // smaller headers fit phones better; S.total one size smaller
             fontSize: header ? (small ? 11 : 12) : null,
             fontWeight: (header || due) ? FontWeight.bold : null,
-            color: paid ? grey : (due ? Colors.red.shade700 : null),
+            color: header
+                ? Colors.white
+                : paid
+                    ? grey
+                    : (due ? Colors.red.shade700 : null),
           ),
         ),
       );
@@ -417,7 +422,7 @@ class _ListPaneState extends State<_ListPane> {
     final row = Container(
       decoration: BoxDecoration(
         color: header
-            ? Colors.green.shade100
+            ? Colors.green.shade900
             : selected
                 ? Colors.green.shade50
                 : paid
