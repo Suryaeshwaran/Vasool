@@ -163,7 +163,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
                   // header may wrap to two lines: keep cells vertically centred
                   defaultVerticalAlignment: TableCellVerticalAlignment.middle,
                   columnWidths: const {
-                    0: FixedColumnWidth(56), // loan no.
+                    0: FixedColumnWidth(68), // loan no. (fits 5 digits)
                     1: FlexColumnWidth(1), // name takes the remaining space
                     // fits a 7-digit amount (e.g. ₹12,34,567) on a phone
                     2: FixedColumnWidth(130),
