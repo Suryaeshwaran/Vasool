@@ -137,7 +137,7 @@ class _PendingDlScreenState extends State<PendingDlScreen> {
                         defaultVerticalAlignment:
                             TableCellVerticalAlignment.middle,
                         columnWidths: const {
-                          0: FixedColumnWidth(64), // எண்
+                          0: FixedColumnWidth(68), // எண்
                           1: FlexColumnWidth(1.6), // பெயர்
                           2: FlexColumnWidth(1), // பாக்கி
                         },
