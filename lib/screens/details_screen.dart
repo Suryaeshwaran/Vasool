@@ -147,8 +147,8 @@ class DetailsView extends StatelessWidget {
         ),
       );
 
-  /// Header cells are all centred; the date column is centred too.
-  /// Amount cells keep their alignment (right).
+  /// Header cells are all centred (white text on dark green); the date
+  /// column is centred too. Amount cells keep their alignment (right).
   static TableRow _row(List<String> c,
       {bool header = false, Color? bg, VoidCallback? onEdit}) {
     Widget cell(String t,
@@ -164,14 +164,17 @@ class DetailsView extends StatelessWidget {
           textAlign: (header || center)
               ? TextAlign.center
               : (right ? TextAlign.right : TextAlign.left),
-          style: TextStyle(fontWeight: header ? FontWeight.bold : null),
+          style: TextStyle(
+            fontWeight: header ? FontWeight.bold : null,
+            color: header ? Colors.white : null,
+          ),
         ),
       );
       return tap == null ? w : InkWell(onTap: tap, child: w);
     }
 
     return TableRow(
-      decoration: BoxDecoration(color: header ? Colors.green.shade400 : bg),
+      decoration: BoxDecoration(color: header ? Colors.green.shade900 : bg),
       children: [
         cell(c[0], center: true),
         cell(c[1], right: true, tap: header ? null : onEdit),

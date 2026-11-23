@@ -233,7 +233,10 @@ class _MonthlyReportsScreenState extends State<MonthlyReportsScreen> {
       },
       children: [
         _tr(const [S.name, S.total, S.interest],
-            bold: true, header: true, bg: Colors.green.shade100),
+            bold: true,
+            header: true,
+            bg: Colors.green.shade900,
+            fg: Colors.white),
         for (final l in rows)
           _tr([l.name, money.format(l.principal), money.format(l.interest)]),
         _tr([S.total, money.format(sumP), money.format(sumI)],

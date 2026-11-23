@@ -191,8 +191,9 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
     ]);
   }
 
-  /// Header cells are centred and may wrap onto a second line at word
-  /// boundaries (e.g. "மொத்த" / "தொகை") - never split inside a word.
+  /// Header cells are centred (white text on dark green) and may wrap onto
+  /// a second line at word boundaries (e.g. "மொத்த" / "தொகை") - never split
+  /// inside a word.
   /// Loan-number data cells are centred; other data cells stay as before.
   /// [closed] -> grey row (like fully paid rows in the DL list).
   /// [overdueMonths] != null -> red "missed due" badge in the name cell
@@ -219,11 +220,13 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
             : (right ? TextAlign.right : TextAlign.left),
         style: TextStyle(
           // smaller headers fit phones better; S.total one size smaller
-          fontSize: header ? (small ? 11 : 12) : null,
+          fontSize: header ? (small ? 13 : 14) : null,
           fontWeight: (header || red) ? FontWeight.bold : null,
-          color: red
-              ? Colors.red.shade700
-              : (closed ? Colors.grey.shade600 : null),
+          color: header
+              ? Colors.white
+              : red
+                  ? Colors.red.shade700
+                  : (closed ? Colors.grey.shade600 : null),
         ),
       );
       final w = Padding(
@@ -244,7 +247,7 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
     return TableRow(
       decoration: BoxDecoration(
         color: header
-            ? Colors.green.shade100
+            ? Colors.green.shade900
             : (selected
                 ? Colors.green.shade50
                 : (closed
@@ -283,7 +286,7 @@ class _OverdueBadge extends StatelessWidget {
               Text('$months',
                   style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: FontWeight.bold)),
             ],
           ),

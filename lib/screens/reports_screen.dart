@@ -200,7 +200,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
       },
       children: [
         _tr(const [S.no, S.name, S.total, S.interest],
-            bold: true, header: true, bg: Colors.green.shade100),
+            bold: true,
+            header: true,
+            bg: Colors.green.shade900,
+            fg: Colors.white),
         for (final d in rows)
           _tr([
             '${d.id}',

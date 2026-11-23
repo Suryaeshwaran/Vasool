@@ -394,7 +394,7 @@ class _ListPaneState extends State<_ListPane> {
               : (right ? TextAlign.right : TextAlign.left),
           style: TextStyle(
             // smaller headers fit phones better; S.total one size smaller
-            fontSize: header ? (small ? 11 : 12) : null,
+            fontSize: header ? (small ? 13 : 14) : null,
             fontWeight: (header || due) ? FontWeight.bold : null,
             color: header
                 ? Colors.white
