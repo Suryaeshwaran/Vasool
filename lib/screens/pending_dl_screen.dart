@@ -30,6 +30,8 @@ class PendingDlScreen extends StatefulWidget {
 class _PendingDlScreenState extends State<PendingDlScreen> {
   late final Stream<List<Debtor>> _stream = Repo.i.debtors();
 
+  bool _showNotes = false; // notes drop-down: collapsed by default
+
   /// Phone: details screen only. Tablet: list screen + details pane.
   void _open(Debtor d) {
     final wide = MediaQuery.of(context).size.width >= 720;
@@ -101,22 +103,35 @@ class _PendingDlScreenState extends State<PendingDlScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(8),
                     children: [
-                      // ---- note above the table ----
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(8, 4, 8, 10),
-                        child: Text(
-                          S.notes,
-                          textAlign: TextAlign.center,
-                          maxLines: 4,
-                          softWrap: true,
-                          overflow: TextOverflow.visible,
-                          style: TextStyle(
-                            color: Colors.black,
-                            fontStyle: FontStyle.italic,
-                            fontSize: 12.5,
+                      // ---- notes drop-down: tap the arrow to show / hide ----
+                      InkWell(
+                        onTap: () => setState(() => _showNotes = !_showNotes),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Icon(
+                            _showNotes
+                                ? Icons.keyboard_arrow_up
+                                : Icons.keyboard_arrow_down,
+                            size: 28,
                           ),
                         ),
                       ),
+                      if (_showNotes)
+                        const Padding(
+                          padding: EdgeInsets.fromLTRB(8, 0, 8, 10),
+                          child: Text(
+                            S.notes,
+                            textAlign: TextAlign.center,
+                            maxLines: 4,
+                            softWrap: true,
+                            overflow: TextOverflow.visible,
+                            style: TextStyle(
+                              color: Colors.black,
+                              fontStyle: FontStyle.italic,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
                       Table(
                         border: TableBorder.all(color: Colors.grey.shade400),
                         defaultVerticalAlignment:
@@ -163,7 +178,9 @@ class _PendingDlScreenState extends State<PendingDlScreen> {
               : (right ? TextAlign.right : TextAlign.left),
           style: TextStyle(
             fontWeight: (header || red) ? FontWeight.bold : null,
-            color: red ? Colors.red.shade700 : null,
+            color: header
+                ? Colors.white
+                : (red ? Colors.red.shade700 : null),
           ),
         ),
       );
@@ -171,7 +188,7 @@ class _PendingDlScreenState extends State<PendingDlScreen> {
     }
 
     return TableRow(
-      decoration: BoxDecoration(color: header ? Colors.green.shade100 : null),
+      decoration: BoxDecoration(color: header ? Colors.green.shade900 : null),
       children: [
         cell(c[0], center: true),
         cell(c[1]),
