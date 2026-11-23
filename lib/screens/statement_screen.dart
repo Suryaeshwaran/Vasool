@@ -4,8 +4,10 @@ import '../data/monthly_repo.dart';
 import '../data/repo.dart';
 import '../strings.dart';
 import 'home_screen.dart' show money;
+import 'pending_dl_screen.dart' show isPendingDl;
 
-/// Statement: Daily-DL + Monthly totals for a chosen month.
+/// Statement: Daily-DL + Monthly totals for a chosen month,
+/// and a Yearly summary (same items as Show Profits on Home) for a chosen year.
 class StatementScreen extends StatefulWidget {
   const StatementScreen({super.key});
 
@@ -14,6 +16,7 @@ class StatementScreen extends StatefulWidget {
 }
 
 class _StatementScreenState extends State<StatementScreen> {
+  // ---------------- Monthly ----------------
   late DateTime _month;
   bool _loading = true;
   String? _error;
@@ -22,14 +25,26 @@ class _StatementScreenState extends State<StatementScreen> {
   // totals for the selected month
   double _dP = 0, _dI = 0, _mP = 0, _mI = 0;
 
+  // ---------------- Yearly ----------------
+  late int _year;
+  bool _yLoading = true;
+  String? _yError;
+  int _yReq = 0;
+
+  // yearly items
+  double _capital = 0, _circulating = 0, _pending = 0, _profit = 0;
+
   @override
   void initState() {
     super.initState();
     final n = DateTime.now();
     _month = DateTime(n.year, n.month); // current month by default
+    _year = n.year; // current year by default
     _load();
+    _loadYear();
   }
 
+  // ================= Monthly =================
   void _setMonth(DateTime m) {
     setState(() => _month = DateTime(m.year, m.month));
     _load();
@@ -119,6 +134,80 @@ class _StatementScreenState extends State<StatementScreen> {
     }
   }
 
+  // ================= Yearly =================
+  void _setYear(int y) {
+    setState(() => _year = y);
+    _loadYear();
+  }
+
+  Future<void> _pickYear() async {
+    final picked = await showDialog<DateTime>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        contentPadding: const EdgeInsets.all(8),
+        content: SizedBox(
+          width: 300,
+          height: 300,
+          child: YearPicker(
+            firstDate: DateTime(2000),
+            lastDate: DateTime(2100),
+            selectedDate: DateTime(_year),
+            onChanged: (d) => Navigator.pop(ctx, d),
+          ),
+        ),
+      ),
+    );
+    if (picked != null) _setYear(picked.year);
+  }
+
+  Future<void> _loadYear() async {
+    final req = ++_yReq;
+    setState(() {
+      _yLoading = true;
+      _yError = null;
+    });
+    try {
+      // முதலீட்டுத் தொகை: read from the database (no editing here)
+      final capital = await Repo.i.capital().first;
+
+      // Debtors / loans whose starting date is in the selected year
+      final daily = (await Repo.i.debtors().first)
+          .where((d) => d.start.year == _year)
+          .toList();
+      final monthly = (await MonthlyRepo.i.loans().first)
+          .where((l) => l.start.year == _year)
+          .toList();
+
+      // சுழற்சி தொகை = Daily outstanding balance + Monthly principal
+      final circulating = daily.fold(0.0, (a, d) => a + d.balance) +
+          monthly.fold(0.0, (a, l) => a + l.principal);
+
+      // நிலுவைத் தொகை = Daily pending balances (same rule as Outstanding Amounts)
+      final pending =
+          daily.where(isPendingDl).fold(0.0, (a, d) => a + d.balance);
+
+      // லாபம் = Daily interest + Monthly collected amount
+      final profit = daily.fold(0.0, (a, d) => a + d.interest) +
+          monthly.fold(0.0, (a, l) => a + l.collected);
+
+      if (!mounted || req != _yReq) return;
+      setState(() {
+        _capital = capital;
+        _circulating = circulating;
+        _pending = pending;
+        _profit = profit;
+        _yLoading = false;
+      });
+    } catch (e) {
+      if (!mounted || req != _yReq) return;
+      setState(() {
+        _yError = '$e';
+        _yLoading = false;
+      });
+    }
+  }
+
+  // ================= UI =================
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -129,6 +218,8 @@ class _StatementScreenState extends State<StatementScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              // ---------------- Monthly ----------------
+              _title('Monthly'),
               _monthBar(),
               if (_error != null)
                 Padding(
@@ -144,12 +235,54 @@ class _StatementScreenState extends State<StatementScreen> {
                 )
               else if (_error == null)
                 _table(),
+              // ---------------- Yearly ----------------
+              const SizedBox(height: 28),
+              _title('Yearly'),
+              _yearBar(),
+              if (_yError != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(_yError!,
+                      style: const TextStyle(color: Colors.red)),
+                ),
+              const SizedBox(height: 16),
+              if (_yLoading)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_yError == null)
+                _yearItems(),
+              const SizedBox(height: 16),
             ],
           ),
         ),
       ),
     );
   }
+
+  /// Section title with a divider line on both sides (same as Home screen).
+  Widget _title(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          children: [
+            const Expanded(child: Divider(thickness: 1)),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                text,
+                style: const TextStyle(
+                  fontStyle: FontStyle.italic,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+            const Expanded(child: Divider(thickness: 1)),
+          ],
+        ),
+      );
 
   // ---- month picker bar (centre), same look as the Reports screens ----
   Widget _monthBar() => Card(
@@ -182,6 +315,41 @@ class _StatementScreenState extends State<StatementScreen> {
                 icon: const Icon(Icons.chevron_right),
                 tooltip: 'Next month',
                 onPressed: () => _shift(1)),
+          ],
+        ),
+      );
+
+  // ---- year picker bar (centre) ----
+  Widget _yearBar() => Card(
+        child: Row(
+          children: [
+            IconButton(
+                icon: const Icon(Icons.chevron_left),
+                tooltip: 'Previous year',
+                onPressed: () => _setYear(_year - 1)),
+            Expanded(
+              child: InkWell(
+                onTap: _pickYear,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.calendar_month,
+                          size: 20, color: Colors.green.shade700),
+                      const SizedBox(width: 8),
+                      Text('$_year',
+                          style: const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+                icon: const Icon(Icons.chevron_right),
+                tooltip: 'Next year',
+                onPressed: () => _setYear(_year + 1)),
           ],
         ),
       );
@@ -229,4 +397,58 @@ class _StatementScreenState extends State<StatementScreen> {
       children: [cell(c[0]), cell(c[1], right: true), cell(c[2], right: true)],
     );
   }
+
+  // ---- Yearly items: same style as Show Profits on the Home screen ----
+  Widget _yearItems() {
+    final items = <(String, String)>[
+      (S.investmentAmount, money.format(_capital)),
+      (S.circulatingAmount, money.format(_circulating)),
+      (S.holdingAmount, money.format(_capital - _circulating)),
+      (S.pendingAmount, money.format(_pending)),
+      (S.profit, money.format(_profit)),
+    ];
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.green.shade900, width: 1.2),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            _YearItem(items[i].$1, items[i].$2),
+            if (i < items.length - 1)
+              Divider(height: 1, thickness: 1, color: Colors.green.shade100),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// One line: label on the left, amount on the right (print only).
+class _YearItem extends StatelessWidget {
+  final String label, value;
+  const _YearItem(this.label, this.value);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(label,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.green.shade800)),
+            ),
+            Text(value,
+                style: const TextStyle(
+                    fontSize: 15, fontWeight: FontWeight.bold)),
+            // same right gutter as the Home dashboard, so amounts line up alike
+            const SizedBox(width: 30),
+          ],
+        ),
+      );
 }
