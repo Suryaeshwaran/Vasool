@@ -141,8 +141,8 @@ class MonthlyDetailsView extends StatelessWidget {
         ),
       );
 
-  /// Header cells are centred; data cells keep their alignment
-  /// (date left, amount right).
+  /// Header cells are centred (white text on dark green); data cells keep
+  /// their alignment (date left, amount right).
   static TableRow _row(List<String> c,
       {bool header = false, VoidCallback? onDelete}) {
         Widget cell(String t, {bool right = false, bool center = false}) => Padding(
@@ -152,11 +152,15 @@ class MonthlyDetailsView extends StatelessWidget {
                 textAlign: (header || center)
                     ? TextAlign.center
                     : (right ? TextAlign.right : TextAlign.left),
-                style: TextStyle(fontWeight: header ? FontWeight.bold : null),
+                style: TextStyle(
+                  fontWeight: header ? FontWeight.bold : null,
+                  color: header ? Colors.white : null,
+                ),
               ),
             );
     return TableRow(
-      decoration: BoxDecoration(color: header ? Colors.green.shade100 : null),
+      decoration:
+          BoxDecoration(color: header ? Colors.green.shade900 : null),
       children: [
         cell(c[0], center: true),
         cell(c[1], right: true),
@@ -218,11 +222,12 @@ class MonthlyDetailsView extends StatelessWidget {
     await _run(context, () => MonthlyRepo.i.finishAmount(l.id));
   }
 
-  /// Record Payment: date (first = start + 1 month, next = last payment
-  /// + 1 month) and வட்டி (default = மாத வட்டி). Both editable.
+  /// Record Payment: date and வட்டி (default = மாத வட்டி). Both editable.
+  /// Date picker opens on the start date for the first payment; after that
+  /// on the last payment date + 1 month.
   Future<void> _record(
       BuildContext context, MonthlyLoan l, List<MonthlyPayment> pays) async {
-    var date = addOneMonth(pays.isEmpty ? l.start : pays.last.date);
+    var date = pays.isEmpty ? l.start : addOneMonth(pays.last.date);
     final amt = TextEditingController(text: _num(l.interest));
     String? err;
     final ok = await showDialog<bool>(
