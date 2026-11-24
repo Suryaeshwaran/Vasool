@@ -25,6 +25,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
   final _name = TextEditingController();
   final _surety = TextEditingController(); // ஜாமீன்
   final _amount = TextEditingController();
+  final _balance = TextEditingController(); // நிலுவை தொகை
   DateTime? _start;
   int _rate = Calc.defaultMonthlyRate; // வட்டி % : 3 / 4 / 5 / 6
   bool _saving = false;
@@ -32,6 +33,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
   final _fmt = DateFormat('dd-MM-yyyy');
 
   double get _p => double.tryParse(_amount.text) ?? 0;
+  double get _b => double.tryParse(_balance.text) ?? 0;
 
   static String _num(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 2);
 
@@ -43,6 +45,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
       _name.text = e.name;
       _surety.text = e.surety;
       _amount.text = _num(e.principal);
+      _balance.text = _num(e.balance);
       _start = e.start;
       _rate = Calc.monthlyRates.contains(e.rate)
           ? e.rate
@@ -56,6 +59,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
     _name.dispose();
     _surety.dispose();
     _amount.dispose();
+    _balance.dispose();
     super.dispose();
   }
 
@@ -112,7 +116,8 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
             surety: _surety.text.trim(),
             principal: _p,
             start: _start!,
-            rate: _rate);
+            rate: _rate,
+            balance: _b);
         if (!mounted) return;
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('Updated')));
@@ -128,6 +133,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
       return;
     }
     // --- New record: requires server for the counter transaction ---
+    // (balance is saved equal to the total amount inside MonthlyRepo.add)
     try {
       await MonthlyRepo.i
           .add(
@@ -159,6 +165,7 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isNew = widget.editing == null;
     return Scaffold(
       appBar: AppBar(
           title: Text(widget.editing == null
@@ -226,7 +233,10 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
                   ],
                   decoration: const InputDecoration(
                       labelText: S.totalAmount, border: OutlineInputBorder()),
-                  onChanged: (_) => setState(() {}),
+                  onChanged: (_) => setState(() {
+                    // new entry: balance simply follows the total amount
+                    if (isNew) _balance.text = _amount.text;
+                  }),
                   validator: (v) =>
                       (double.tryParse(v ?? '') ?? 0) <= 0 ? 'Required' : null,
                 ),
@@ -281,6 +291,23 @@ class _AddMonthlyScreenState extends State<AddMonthlyScreen> {
                       ],
                     ),
                   ),
+                ),
+                const SizedBox(height: 12),
+                // நிலுவை தொகை: read-only (= total amount) when adding,
+                // editable when editing.
+                TextFormField(
+                  controller: _balance,
+                  readOnly: isNew,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))
+                  ],
+                  decoration: InputDecoration(
+                      labelText: S.balance,
+                      border: const OutlineInputBorder(),
+                      filled: isNew),
+                  validator: (v) =>
+                      double.tryParse(v ?? '') == null ? 'Required' : null,
                 ),
                 const SizedBox(height: 20),
                 FilledButton(

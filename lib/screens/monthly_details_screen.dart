@@ -70,6 +70,7 @@ class MonthlyDetailsView extends StatelessWidget {
                       _kv(S.totalAmount, money.format(l.principal)),
                       // rate shown with the label, e.g. மாத வட்டி (2 %)
                       _kv('${S.monthlyInterest} (${l.rate} %)', money.format(l.interest)),
+                      _kv(S.balance, money.format(l.balance)),
                       _kv(S.totalInterest, money.format(l.collected)),
                     ]),
                   ),
@@ -83,7 +84,7 @@ class MonthlyDetailsView extends StatelessWidget {
                   icon: const Icon(Icons.check_circle_outline),
                   label: const Text(S.finishAmount),
                   onPressed:
-                      l.principal == 0 ? null : () => _confirmFinish(context, l),
+                      l.balance <= 0 ? null : () => _confirmFinish(context, l),
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
@@ -200,7 +201,7 @@ class MonthlyDetailsView extends StatelessWidget {
     }
   }
 
-  /// Finish Amount: confirm, then set principal (S.totalAmount) to 0.
+  /// Finish Amount: confirm, then set balance to 0 (total amount is kept).
   Future<void> _confirmFinish(BuildContext context, MonthlyLoan l) async {
     final ok = await showDialog<bool>(
       context: context,

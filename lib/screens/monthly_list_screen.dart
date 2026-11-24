@@ -25,6 +25,14 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
   // width of the left list panel on tablets
   static const double _leftPaneWidth = 480;
 
+  @override
+  void initState() {
+    super.initState();
+    // One-time migration: writes balance into old entries that lack it.
+    // Remove this line after it has run once on your device.
+    MonthlyRepo.i.backfillBalance().catchError((_) {});
+  }
+
   String _filterLabel(_Filter f) => switch (f) {
         _Filter.active => 'Active',
         _Filter.closed => 'Closed',
@@ -133,9 +141,10 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
             }
             final q = _q.toLowerCase();
             final items = snap.data!.where((l) {
+              // closed = balance is 0
               final okFilter = switch (_filter) {
-                _Filter.active => l.principal > 0,
-                _Filter.closed => l.principal <= 0,
+                _Filter.active => l.balance > 0,
+                _Filter.closed => l.balance <= 0,
                 _Filter.all => true,
               };
               // search covers name, ID and surety (ஜாமீன்)
@@ -178,9 +187,9 @@ class _MonthlyListScreenState extends State<MonthlyListScreen> {
                           money.format(l.principal),
                         ],
                         selected: wide && l.id == _selected,
-                        // closed entries (total amount 0) are shown in grey
-                        closed: l.principal <= 0,
-                        overdueMonths: l.principal <= 0
+                        // closed entries (balance 0) are shown in grey
+                        closed: l.balance <= 0,
+                        overdueMonths: l.balance <= 0
                             ? null
                             : overdue[l.id]?.monthsMissed,
                         onTap: () => _open(l, wide),

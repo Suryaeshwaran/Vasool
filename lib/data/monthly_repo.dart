@@ -39,6 +39,7 @@ class MonthlyRepo {
           s.docs.map((d) => MonthlyPayment.fromDoc(d.id, d.data())).toList());
 
   /// Creates a monthly entry with the next ID (1, 2, 3, ...). Returns the ID.
+  /// balance starts equal to the total amount.
   /// Requires a live server connection (transaction); throws TimeoutException
   /// after 8 s if offline so the calling screen can show a friendly message.
   Future<int> add({
@@ -62,13 +63,14 @@ class MonthlyRepo {
         start: start,
         rate: rate,
         interest: Calc.monthlyInterest(principal, rate),
+        balance: principal,
       );
       tx.set(_col.doc('$next'), m.toMap());
       return next;
     }).timeout(const Duration(seconds: 8));
   }
 
-  /// Edits name / amount / start date. மாத வட்டி is recalculated;
+  /// Edits name / amount / start date / balance. மாத வட்டி is recalculated;
   /// payments already recorded are kept as they are.
   Future<void> update({
     required int id,
@@ -76,6 +78,7 @@ class MonthlyRepo {
     required double principal,
     required DateTime start,
     required int rate,
+    required double balance,
     String surety = '',
   }) {
     return _col.doc('$id').update({
@@ -85,20 +88,40 @@ class MonthlyRepo {
       'start': Timestamp.fromDate(start),
       'rate': rate,
       'interest': Calc.monthlyInterest(principal, rate),
+      'balance': balance,
     });
   }
 
-  /// Closes the entry: total amount (principal) and monthly interest become 0.
-  /// Payments and the collected total are kept as history.
+  /// Closes the entry: only balance becomes 0.
+  /// Total amount, monthly interest, payments and collected total are kept.
   Future<void> finishAmount(int id) {
     return _col.doc('$id').update({
-      'principal': 0,
-      'interest': 0,
+      'balance': 0,
     });
   }
 
-  /// Records an interest payment and adds it to the entry's collected total
+  /// One-time migration: writes balance (= total amount) into every entry
+  /// that does not have the field yet. Safe to run repeatedly.
+  /// Remove the call from MonthlyListScreen once it has run on your device.
+  Future<void> backfillBalance() async {
+    final snap = await _col.get();
+    final missing =
+        snap.docs.where((d) => !d.data().containsKey('balance')).toList();
+    for (var i = 0; i < missing.length; i += 400) {
+      final batch = _db.batch();
+      for (final d in missing.skip(i).take(400)) {
+        final p = (d.data()['principal'] as num?)?.toDouble() ?? 0;
+        batch.update(d.reference, {'balance': p});
+      }
+      unawaited(batch.commit().catchError((Object e) {
+        debugPrint('backfillBalance failed: $e');
+      }));
+    }
+  }
+
+  /// Records an interest payment, adds it to the entry's collected total
   /// via FieldValue.increment so two devices paying simultaneously stay safe.
+  /// Balance is not touched (only Finish Amount sets it to 0).
   ///
   /// WORKS OFFLINE: uses a write batch (not a transaction) and does NOT wait
   /// for server acknowledgement. The local cache is updated immediately, so
