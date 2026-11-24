@@ -432,8 +432,8 @@ class _StatementScreenState extends State<StatementScreen> {
   // ---- Yearly items: same style as Show Profits on the Home screen ----
   Widget _yearItems() {
     final items = <(String, String)>[
-      ('DL Lending', money.format(_dlLending)),
-      ('ML Lending', money.format(_mlLending)),
+      (S.dlLendamount, money.format(_dlLending)),
+      (S.mlLendamount, money.format(_mlLending)),
       (S.total, money.format(_dlLending + _mlLending)),
       (S.investmentAmount, money.format(_capital)),
       (S.circulatingAmount, money.format(_circulating)),
