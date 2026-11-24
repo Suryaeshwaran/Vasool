@@ -91,6 +91,24 @@ class Repo {
             for (final d in s.docs) d.id: (d.data()['amount'] as num).toDouble()
           });
 
+  /// Company name shown at the top of the Home screen.
+  /// Stored at users/{uid}/meta/company  ->  { name: '...' }
+  static const defaultCompany = 'Vasool FinCorp Ltd';
+
+  Stream<String> company() =>
+      _user.collection('meta').doc('company').snapshots().map((d) {
+        final n = (d.data()?['name'] as String?)?.trim() ?? '';
+        return n.isEmpty ? defaultCompany : n;
+      });
+
+  Future<void> setCompany(String name) {
+    final n = name.trim();
+    return _user
+        .collection('meta')
+        .doc('company')
+        .set({'name': n.isEmpty ? defaultCompany : n});
+  }
+
   /// முதலீட்டுத் தொகை (investment), keyed in by the user on the Dashboard.
   Stream<double> capital() => _user
       .collection('meta')

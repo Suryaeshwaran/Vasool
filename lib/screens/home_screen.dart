@@ -129,6 +129,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
+                    // ---------------- Company name (tap to edit) ----------------
+                    const _CompanyTitle(),
+                    const SizedBox(height: 20),
                     // ---------------- Daily ----------------
                     const _SectionDivider('Daily-DL'),
                     const SizedBox(height: 12),
@@ -234,13 +237,31 @@ class _HomeScreenState extends State<HomeScreen> {
                         style: _bigButtonStyle,
                         onPressed: () =>
                             setState(() => _showStats = !_showStats),
-                        child: Text(
-                            _showStats ? 'Hide Profits' : 'Show Profits',
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600)),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // down arrow = hidden, up arrow = shown
+                            Icon(
+                                _showStats
+                                    ? Icons.keyboard_arrow_up
+                                    : Icons.keyboard_arrow_down,
+                                color: Colors.white),
+                            const SizedBox(width: 6),
+                            const Text('Profits',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600)),
+                            const SizedBox(width: 6),
+                            Icon(
+                                _showStats
+                                    ? Icons.keyboard_arrow_up
+                                    : Icons.keyboard_arrow_down,
+                                color: Colors.white),
+                          ],
+                        ),
                       ),
                     ),
                     if (_showStats) ...[
@@ -256,6 +277,75 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+/// Company name at the top of Home: loaded from the database,
+/// tap to edit it in a pop-up (saved at users/{uid}/meta/company).
+class _CompanyTitle extends StatefulWidget {
+  const _CompanyTitle();
+
+  @override
+  State<_CompanyTitle> createState() => _CompanyTitleState();
+}
+
+class _CompanyTitleState extends State<_CompanyTitle> {
+  late final Stream<String> _stream = Repo.i.company();
+
+  Future<void> _edit(String current) async {
+    final ctl = TextEditingController(text: current);
+    final v = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Company name'),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: const InputDecoration(border: OutlineInputBorder()),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctl.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (v == null) return;
+    try {
+      await Repo.i.setCompany(v);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Save failed: $e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<String>(
+        stream: _stream,
+        builder: (context, s) {
+          final name = s.data ?? Repo.defaultCompany;
+          return InkWell(
+            onTap: () => _edit(name),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+          );
+        },
+      );
 }
 
 /// Popup: Monthly people who have missed their interest due date.
