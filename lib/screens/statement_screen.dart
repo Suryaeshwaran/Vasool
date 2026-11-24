@@ -8,6 +8,7 @@ import 'pending_dl_screen.dart' show isPendingDl;
 
 /// Statement: Daily-DL + Monthly totals for a chosen month,
 /// and a Yearly summary (same items as Show Profits on Home) for a chosen year.
+/// The Yearly section is collapsed by default; tap its title to show / hide.
 class StatementScreen extends StatefulWidget {
   const StatementScreen({super.key});
 
@@ -30,8 +31,10 @@ class _StatementScreenState extends State<StatementScreen> {
   bool _yLoading = true;
   String? _yError;
   int _yReq = 0;
+  bool _showYearly = false; // collapsed by default
 
   // yearly items
+  double _dlLending = 0, _mlLending = 0;
   double _capital = 0, _circulating = 0, _pending = 0, _profit = 0;
 
   @override
@@ -178,6 +181,11 @@ class _StatementScreenState extends State<StatementScreen> {
           .where((l) => l.start.year == _year)
           .toList();
 
+      // DL Lending = sum of Daily-DL principal (start date in the year)
+      final dlLending = daily.fold(0.0, (a, d) => a + d.principal);
+      // ML Lending = sum of Monthly principal (start date in the year)
+      final mlLending = monthly.fold(0.0, (a, l) => a + l.principal);
+
       // சுழற்சி தொகை = Daily outstanding balance + Monthly principal
       final circulating = daily.fold(0.0, (a, d) => a + d.balance) +
           monthly.fold(0.0, (a, l) => a + l.principal);
@@ -192,6 +200,8 @@ class _StatementScreenState extends State<StatementScreen> {
 
       if (!mounted || req != _yReq) return;
       setState(() {
+        _dlLending = dlLending;
+        _mlLending = mlLending;
         _capital = capital;
         _circulating = circulating;
         _pending = pending;
@@ -235,24 +245,28 @@ class _StatementScreenState extends State<StatementScreen> {
                 )
               else if (_error == null)
                 _table(),
-              // ---------------- Yearly ----------------
+              // ---------------- Yearly (show / hide) ----------------
               const SizedBox(height: 28),
-              _title('Yearly'),
-              _yearBar(),
-              if (_yError != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 12),
-                  child: Text(_yError!,
-                      style: const TextStyle(color: Colors.red)),
-                ),
-              const SizedBox(height: 16),
-              if (_yLoading)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_yError == null)
-                _yearItems(),
+              _title('Yearly',
+                  expanded: _showYearly,
+                  onTap: () => setState(() => _showYearly = !_showYearly)),
+              if (_showYearly) ...[
+                _yearBar(),
+                if (_yError != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: Text(_yError!,
+                        style: const TextStyle(color: Colors.red)),
+                  ),
+                const SizedBox(height: 16),
+                if (_yLoading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_yError == null)
+                  _yearItems(),
+              ],
               const SizedBox(height: 16),
             ],
           ),
@@ -262,27 +276,44 @@ class _StatementScreenState extends State<StatementScreen> {
   }
 
   /// Section title with a divider line on both sides (same as Home screen).
-  Widget _title(String text) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Row(
-          children: [
-            const Expanded(child: Divider(thickness: 1)),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Text(
-                text,
-                style: const TextStyle(
-                  fontStyle: FontStyle.italic,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 16,
-                  color: Colors.black,
-                ),
-              ),
+  /// When [onTap] is given the title is a show / hide toggle with a
+  /// down arrow (hidden) or up arrow (shown) before and after the text.
+  Widget _title(String text, {bool expanded = false, VoidCallback? onTap}) {
+    final arrow = Icon(
+      expanded ? Icons.keyboard_arrow_up : Icons.keyboard_arrow_down,
+      size: 22,
+      color: Colors.black,
+    );
+    final label = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (onTap != null) ...[arrow, const SizedBox(width: 4)],
+          Text(
+            text,
+            style: const TextStyle(
+              fontStyle: FontStyle.italic,
+              fontWeight: FontWeight.w600,
+              fontSize: 16,
+              color: Colors.black,
             ),
-            const Expanded(child: Divider(thickness: 1)),
-          ],
-        ),
-      );
+          ),
+          if (onTap != null) ...[const SizedBox(width: 4), arrow],
+        ],
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        children: [
+          const Expanded(child: Divider(thickness: 1)),
+          onTap == null ? label : InkWell(onTap: onTap, child: label),
+          const Expanded(child: Divider(thickness: 1)),
+        ],
+      ),
+    );
+  }
 
   // ---- month picker bar (centre), same look as the Reports screens ----
   Widget _monthBar() => Card(
@@ -401,6 +432,9 @@ class _StatementScreenState extends State<StatementScreen> {
   // ---- Yearly items: same style as Show Profits on the Home screen ----
   Widget _yearItems() {
     final items = <(String, String)>[
+      ('DL Lending', money.format(_dlLending)),
+      ('ML Lending', money.format(_mlLending)),
+      (S.total, money.format(_dlLending + _mlLending)),
       (S.investmentAmount, money.format(_capital)),
       (S.circulatingAmount, money.format(_circulating)),
       (S.holdingAmount, money.format(_capital - _circulating)),
