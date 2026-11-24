@@ -96,7 +96,7 @@ class _PendingDlScreenState extends State<PendingDlScreen> {
                       const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   child: Text(
                     '${S.person} : ${items.length}   /  ${S.due} ${money.format(due)}',
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
                   ),
                 ),
                 Expanded(
