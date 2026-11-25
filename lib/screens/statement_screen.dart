@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import '../data/monthly_repo.dart';
 import '../data/repo.dart';
@@ -186,9 +186,9 @@ class _StatementScreenState extends State<StatementScreen> {
       // ML Lending = sum of Monthly principal (start date in the year)
       final mlLending = monthly.fold(0.0, (a, l) => a + l.principal);
 
-      // சுழற்சி தொகை = Daily outstanding balance + Monthly principal
+      // சுழற்சி தொகை = Daily outstanding balance + Monthly balance
       final circulating = daily.fold(0.0, (a, d) => a + d.balance) +
-          monthly.fold(0.0, (a, l) => a + l.principal);
+          monthly.fold(0.0, (a, l) => a + l.balance);
 
       // நிலுவைத் தொகை = Daily pending balances (same rule as Outstanding Amounts)
       final pending =
@@ -435,9 +435,9 @@ class _StatementScreenState extends State<StatementScreen> {
       (S.dlLendamount, money.format(_dlLending)),
       (S.mlLendamount, money.format(_mlLending)),
       (S.total, money.format(_dlLending + _mlLending)),
-      (S.investmentAmount, money.format(_capital)),
+      // (S.investmentAmount, money.format(_capital)),
       (S.circulatingAmount, money.format(_circulating)),
-      (S.holdingAmount, money.format(_capital - _circulating)),
+      // (S.holdingAmount, money.format(_capital - _circulating)),
       (S.pendingAmount, money.format(_pending)),
       (S.profit, money.format(_profit)),
     ];
