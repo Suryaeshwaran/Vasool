@@ -87,4 +87,8 @@ flutter build apk --release
 - Built for personal use by a single user.
 - Payments are entered per day by tapping the credit cell in the details table.
 
+## Poster
+
+![alt text](images/Vasool_App_Poster.png)
+
 ![alt text](images/vasool_poster.png)
