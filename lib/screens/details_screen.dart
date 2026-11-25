@@ -94,8 +94,15 @@ class DetailsView extends StatelessWidget {
                       _kv(S.brokerage, money.format(d.brokerage)),
                       _kv(S.startDate, _fmt.format(d.start)),
                       _kv(S.endDate, _fmt.format(d.end)),
-                      // குறிப்பு: shown only when something is saved
-                      if (d.note.trim().isNotEmpty) _kvLong(S.note, d.note),
+                      // குறிப்பு: shown only when something is saved,
+                      // separated from the data above by a divider line
+                      if (d.note.trim().isNotEmpty) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 6),
+                          child: Divider(height: 1, thickness: 3),
+                        ),
+                        _kvLong(S.note, d.note),
+                      ],
                     ]),
                   ),
                 ),

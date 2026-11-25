@@ -35,7 +35,7 @@ class _StatementScreenState extends State<StatementScreen> {
 
   // yearly items
   double _dlLending = 0, _mlLending = 0;
-  double _capital = 0, _circulating = 0, _pending = 0, _profit = 0;
+  double _circulating = 0, _pending = 0, _profit = 0;
 
   @override
   void initState() {
@@ -170,8 +170,6 @@ class _StatementScreenState extends State<StatementScreen> {
       _yError = null;
     });
     try {
-      // முதலீட்டுத் தொகை: read from the database (no editing here)
-      final capital = await Repo.i.capital().first;
 
       // Debtors / loans whose starting date is in the selected year
       final daily = (await Repo.i.debtors().first)
@@ -202,7 +200,6 @@ class _StatementScreenState extends State<StatementScreen> {
       setState(() {
         _dlLending = dlLending;
         _mlLending = mlLending;
-        _capital = capital;
         _circulating = circulating;
         _pending = pending;
         _profit = profit;
@@ -247,10 +244,48 @@ class _StatementScreenState extends State<StatementScreen> {
                 _table(),
               // ---------------- Yearly (show / hide) ----------------
               const SizedBox(height: 28),
-              _title('Yearly',
-                  expanded: _showYearly,
-                  onTap: () => setState(() => _showYearly = !_showYearly)),
+              // same look as the Profits button on the Home screen
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Colors.green.shade900,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
+                  ),
+                  onPressed: () =>
+                      setState(() => _showYearly = !_showYearly),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // down arrow = hidden, up arrow = shown
+                      Icon(
+                          _showYearly
+                              ? Icons.keyboard_arrow_up
+                              : Icons.keyboard_arrow_down,
+                          color: Colors.white),
+                      const SizedBox(width: 6),
+                      const Text('Yearly',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600)),
+                      const SizedBox(width: 6),
+                      Icon(
+                          _showYearly
+                              ? Icons.keyboard_arrow_up
+                              : Icons.keyboard_arrow_down,
+                          color: Colors.white),
+                    ],
+                  ),
+                ),
+              ),
               if (_showYearly) ...[
+                const SizedBox(height: 12),
                 _yearBar(),
                 if (_yError != null)
                   Padding(
@@ -429,15 +464,22 @@ class _StatementScreenState extends State<StatementScreen> {
     );
   }
 
+  /// Two thin parallel lines (used before and after the Total row).
+  Widget _doubleLine() => Column(
+        children: [
+          Divider(height: 1, thickness: 1, color: Colors.green.shade900),
+          const SizedBox(height: 3),
+          Divider(height: 1, thickness: 1, color: Colors.green.shade900),
+        ],
+      );
+
   // ---- Yearly items: same style as Show Profits on the Home screen ----
   Widget _yearItems() {
     final items = <(String, String)>[
       (S.dlLendamount, money.format(_dlLending)),
       (S.mlLendamount, money.format(_mlLending)),
       (S.total, money.format(_dlLending + _mlLending)),
-      // (S.investmentAmount, money.format(_capital)),
       (S.circulatingAmount, money.format(_circulating)),
-      // (S.holdingAmount, money.format(_capital - _circulating)),
       (S.pendingAmount, money.format(_pending)),
       (S.profit, money.format(_profit)),
     ];
@@ -452,7 +494,11 @@ class _StatementScreenState extends State<StatementScreen> {
           for (var i = 0; i < items.length; i++) ...[
             _YearItem(items[i].$1, items[i].$2),
             if (i < items.length - 1)
-              Divider(height: 1, thickness: 1, color: Colors.green.shade100),
+              // two lines before and after the Total row (index 2)
+              (i == 1 || i == 2)
+                  ? _doubleLine()
+                  : Divider(
+                      height: 1, thickness: 1, color: Colors.green.shade100),
           ],
         ],
       ),
