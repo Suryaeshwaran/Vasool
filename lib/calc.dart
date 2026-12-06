@@ -37,10 +37,6 @@ class Calc {
   static const List<int> monthlyRates = [3, 4, 5, 6];
   static const int defaultMonthlyRate = 3;
 
-  /// Monthly scheme: days allowed after a due date before the person is
-  /// treated as having missed it. Change here only.
-  static const int graceDays = 3;
-
   static double _r(double v) => (v * 100).roundToDouble() / 100;
 
   /// மாத வட்டி = மொத்த தொகை x (3 / 4 / 5 / 6)%
@@ -68,6 +64,7 @@ class Calc {
 
   /// k-th due date = start date + k months, same day of month
   /// (clamped to the last day: 31 Jan -> 28/29 Feb, 30/31 Mar ...).
+  /// k = 0 is the FIRST due date = the start date itself.
   static DateTime monthlyDueDate(DateTime start, int k) {
     final first = DateTime(start.year, start.month + k, 1);
     final lastDay = DateTime(first.year, first.month + 1, 0).day;
@@ -75,26 +72,23 @@ class Calc {
         first.year, first.month, start.day > lastDay ? lastDay : start.day);
   }
 
-  /// Returns null if the person is up to date.
+  /// Returns null if the person is up to date (or the entry is closed).
   ///
-  /// Rule: a due date counts as missed once [graceDays] have passed after
-  /// it. Expected interest = missed-or-paid due dates x மாத வட்டி; if
-  /// collected is less than that, the difference is the shortfall.
+  /// Rule (no grace period): the 1st due date is the start date, the 2nd is
+  /// the same day next month, and so on. A due date counts as soon as it is
+  /// today or earlier. Expected interest = due dates so far x மாத வட்டி;
+  /// if collected is less than that, the difference is the shortfall -
+  /// even when no payment has been recorded at all.
   static MonthlyOverdue? monthlyOverdue(MonthlyLoan l, {DateTime? today}) {
     if (l.interest <= 0) return null;
+    if (l.balance <= 0) return null; // closed entry
     final n = today ?? DateTime.now();
     final t = DateTime(n.year, n.month, n.day);
 
-    // number of due dates whose grace period has already ended
+    // number of due dates that have arrived (due date <= today)
     var cycles = 0;
-    while (cycles < 1200) {
-      final due = monthlyDueDate(l.start, cycles + 1);
-      final limit = DateTime(due.year, due.month, due.day + graceDays);
-      if (t.isAfter(limit)) {
-        cycles++;
-      } else {
-        break;
-      }
+    while (cycles < 1200 && !monthlyDueDate(l.start, cycles).isAfter(t)) {
+      cycles++;
     }
     if (cycles == 0) return null;
 
@@ -107,7 +101,8 @@ class Calc {
     var missed = cycles - paid;
     if (missed < 1) missed = 1;
 
-    final first = monthlyDueDate(l.start, paid + 1);
+    // oldest unpaid due date (0-based: paid months are due dates 0..paid-1)
+    final first = monthlyDueDate(l.start, paid);
     return MonthlyOverdue(
       loan: l,
       monthsMissed: missed,
