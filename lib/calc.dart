@@ -85,6 +85,24 @@ class Calc {
     return t.difference(_utcDay(d.start)).inDays > outstandingDays;
   }
 
+  /// Monday / Sunday (local dates) of the week containing [today].
+  static DateTime weekStart([DateTime? today]) {
+    final m = _monday(today ?? DateTime.now());
+    return DateTime(m.year, m.month, m.day);
+  }
+
+  static DateTime weekEnd([DateTime? today]) {
+    final m = weekStart(today);
+    return DateTime(m.year, m.month, m.day + 6);
+  }
+
+  /// Start date is not older than [outstandingDays] days (balance ignored).
+  /// These are the customers counted in the Weekly Profit table on Home.
+  static bool inWeeklyWindow(Debtor d, {DateTime? today}) {
+    final t = _utcDay(today ?? DateTime.now());
+    return t.difference(_utcDay(d.start)).inDays <= outstandingDays;
+  }
+
   /// Number of weeks (Mon-Sun) that have started so far, INCLUDING the
   /// current week. Week 1 is the week containing start date + 1 day
   /// (same as the table in the details screen). 0 before that day.

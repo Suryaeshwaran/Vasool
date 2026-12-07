@@ -91,6 +91,48 @@ class Repo {
             for (final d in s.docs) d.id: (d.data()['amount'] as num).toDouble()
           });
 
+  /// Live total of payments dated [from]..[to] (inclusive) for the given
+  /// debtors. Payment documents are keyed yyyy-MM-dd, so each debtor is
+  /// queried by document-ID range: only that week's few documents are read,
+  /// and no extra Firestore index or rule is needed. Updates immediately when
+  /// a payment is saved on the details screen (also offline).
+  Stream<double> paidBetween(List<int> ids, DateTime from, DateTime to) {
+    late final StreamController<double> ctl;
+    final subs = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
+    final totals = <int, double>{};
+    ctl = StreamController<double>(
+      onListen: () {
+        if (ids.isEmpty) {
+          ctl.add(0);
+          return;
+        }
+        for (final id in ids) {
+          subs.add(_debtors
+              .doc('$id')
+              .collection('payments')
+              .where(FieldPath.documentId,
+                  isGreaterThanOrEqualTo: dayKey(from))
+              .where(FieldPath.documentId, isLessThanOrEqualTo: dayKey(to))
+              .snapshots()
+              .listen((s) {
+            totals[id] = s.docs.fold(
+                0.0, (a, d) => a + (d.data()['amount'] as num).toDouble());
+            // emit once every debtor has reported at least once
+            if (totals.length == ids.length) {
+              ctl.add(totals.values.fold(0.0, (a, b) => a + b));
+            }
+          }, onError: ctl.addError));
+        }
+      },
+      onCancel: () async {
+        for (final sub in subs) {
+          await sub.cancel();
+        }
+      },
+    );
+    return ctl.stream;
+  }
+
   /// Company name shown at the top of the Home screen.
   /// Stored at users/{uid}/meta/company  ->  { name: '...' }
   static const defaultCompany = 'Vasool FinCorp Ltd';

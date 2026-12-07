@@ -198,6 +198,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       ],
                     ),
                     const SizedBox(height: 28),
+                    // ---------------- Weekly Profit ----------------
+                    const _SectionDivider(S.weeklyProfit, fontSize: 14),
+                    const SizedBox(height: 12),
+                    const _WeeklyProfit(),
+                    const SizedBox(height: 28),
                     // ---------------- Pending DL ----------------
                     SizedBox(
                       width: double.infinity,
@@ -420,6 +425,146 @@ class _OverdueDialog extends StatelessWidget {
   }
 }
 
+/// Weekly Profit: DL customers whose start date is within 117 days.
+/// Total = sum of their weekly amounts (6% of total amount),
+/// Paid = payments dated Mon-Sun of this week (saved from the details screen),
+/// Due = Total - Paid.
+class _WeeklyProfit extends StatefulWidget {
+  const _WeeklyProfit();
+
+  @override
+  State<_WeeklyProfit> createState() => _WeeklyProfitState();
+}
+
+class _WeeklyProfitState extends State<_WeeklyProfit> {
+  late final Stream<List<Debtor>> _daily = Repo.i.debtors();
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<List<Debtor>>(
+        stream: _daily,
+        builder: (context, s) {
+          if (s.hasError) return Center(child: Text('${s.error}'));
+          if (!s.hasData) {
+            return const SizedBox(
+              height: 64,
+              child: Center(
+                child: SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            );
+          }
+          final eligible = s.data!.where((d) => Calc.inWeeklyWindow(d)).toList();
+          final total =
+              eligible.fold(0.0, (a, d) => a + Calc.weeklyAmount(d.principal));
+          return _WeeklyTable(
+            ids: [for (final d in eligible) d.id],
+            total: total,
+            from: Calc.weekStart(),
+            to: Calc.weekEnd(),
+          );
+        },
+      );
+}
+
+class _WeeklyTable extends StatefulWidget {
+  final List<int> ids;
+  final double total;
+  final DateTime from, to;
+  const _WeeklyTable(
+      {required this.ids,
+      required this.total,
+      required this.from,
+      required this.to});
+
+  @override
+  State<_WeeklyTable> createState() => _WeeklyTableState();
+}
+
+class _WeeklyTableState extends State<_WeeklyTable> {
+  late String _key = _keyOf(widget);
+  late Stream<double> _paid =
+      Repo.i.paidBetween(widget.ids, widget.from, widget.to);
+
+  static String _keyOf(_WeeklyTable w) =>
+      '${w.ids.join(",")}|${Repo.dayKey(w.from)}';
+
+  @override
+  void didUpdateWidget(covariant _WeeklyTable old) {
+    super.didUpdateWidget(old);
+    // re-subscribe only when the customer set or the week changes
+    final k = _keyOf(widget);
+    if (k != _key) {
+      _key = k;
+      _paid = Repo.i.paidBetween(widget.ids, widget.from, widget.to);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<double>(
+        stream: _paid,
+        builder: (context, snap) {
+          final paid = snap.data;
+          final due = paid == null ? null : widget.total - paid;
+          return Column(children: [
+            _row(const [S.total, S.credit, S.due], header: true),
+            _row([
+              money.format(widget.total),
+              paid == null ? '...' : money.format(paid),
+              due == null ? '...' : money.format(due),
+            ]),
+          ]);
+        },
+      );
+
+  /// Same look as the list_screen table: dark green header, grey borders.
+  Widget _row(List<String> c, {bool header = false}) {
+    final line = BorderSide(color: Colors.grey.shade400);
+    Widget cell(String t, {bool last = false, bool due = false}) => Container(
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(
+              horizontal: header ? 6 : 10, vertical: 12),
+          decoration: BoxDecoration(border: last ? null : Border(right: line)),
+          child: Text(
+            t,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: header ? 14 : null,
+              fontWeight: (header || due) ? FontWeight.bold : null,
+              color: header
+                  ? Colors.white
+                  : (due ? Colors.red.shade700 : null),
+            ),
+          ),
+        );
+    return Container(
+      decoration: BoxDecoration(
+        color: header ? Colors.green.shade900 : null,
+        border: Border(
+          left: line,
+          right: line,
+          bottom: line,
+          top: header ? line : BorderSide.none,
+        ),
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: cell(c[0])),
+            Expanded(child: cell(c[1])),
+            Expanded(child: cell(c[2], last: true, due: !header)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// Combined totals of Daily + Monthly, one item per line in a thin green border.
 class _Dashboard extends StatefulWidget {
   const _Dashboard();
@@ -603,7 +748,8 @@ class _DashItem extends StatelessWidget {
 /// Divider with italic text in the middle.
 class _SectionDivider extends StatelessWidget {
   final String text;
-  const _SectionDivider(this.text);
+  final double fontSize;
+  const _SectionDivider(this.text, {this.fontSize = 16});
 
   @override
   Widget build(BuildContext context) => Row(
@@ -616,7 +762,7 @@ class _SectionDivider extends StatelessWidget {
               style: TextStyle(
                 fontStyle: FontStyle.italic,
                 fontWeight: FontWeight.w600,
-                fontSize: 16,
+                fontSize: fontSize,
                 color: Colors.black,
               ),
             ),
