@@ -103,6 +103,15 @@ class Calc {
     return t.difference(_utcDay(d.start)).inDays <= outstandingDays;
   }
 
+  /// Customers counted in the Weekly Profit table on Home: within
+  /// [outstandingDays] days AND started before this week's Monday
+  /// (customers added Mon-Sun of this week join from next Monday).
+  static bool inWeeklyTotal(Debtor d, {DateTime? today}) {
+    final now = today ?? DateTime.now();
+    return inWeeklyWindow(d, today: now) &&
+        _utcDay(d.start).isBefore(_monday(now));
+  }
+
   /// Weekly alert ("!" badge in the DL List). Weeks run Monday to Sunday.
   ///
   /// Shown for a customer who is still paying (balance > 0), whose start date

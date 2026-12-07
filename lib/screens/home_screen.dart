@@ -449,7 +449,7 @@ class _WeeklyProfitState extends State<_WeeklyProfit> {
               ),
             );
           }
-          final eligible = s.data!.where((d) => Calc.inWeeklyWindow(d)).toList();
+          final eligible = s.data!.where((d) => Calc.inWeeklyTotal(d)).toList();
           final total =
               eligible.fold(0.0, (a, d) => a + Calc.weeklyAmount(d.principal));
           return _WeeklyTable(
