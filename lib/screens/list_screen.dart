@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../calc.dart';
 import '../data/repo.dart';
 import '../models/debtor.dart';
 import '../strings.dart';
@@ -327,6 +328,10 @@ class _ListPaneState extends State<_ListPane> {
                                 ],
                                 // பாக்கி is 0 -> fully paid: grey, like a disabled row
                                 paid: d.balance <= 0,
+                                // start date > 117 days: light orange row
+                                outstanding: Calc.isOutstanding(d),
+                                // weekly amount (6%) not covered: !N badge
+                                weeksMissed: Calc.weeklyMissed(d),
                                 selected: d.id == widget.selected,
                                 onTap: () => widget.onTap(d),
                               );
@@ -366,6 +371,8 @@ class _ListPaneState extends State<_ListPane> {
   Widget _tableRow(List<String> c,
       {bool header = false,
       bool paid = false,
+      bool outstanding = false,
+      int? weeksMissed,
       bool selected = false,
       VoidCallback? onTap}) {
     final line = BorderSide(color: Colors.grey.shade400);
@@ -376,14 +383,9 @@ class _ListPaneState extends State<_ListPane> {
         bool due = false,
         bool last = false,
         bool center = false,
-        bool small = false}) {
-      return Container(
-        alignment: (header || center) ? Alignment.center : null,
-        padding: EdgeInsets.symmetric(
-            horizontal: header ? 6 : 10, vertical: 12),
-        decoration:
-            BoxDecoration(border: last ? null : Border(right: line)),
-        child: Text(
+        bool small = false,
+        bool badge = false}) {
+      final text = Text(
           t,
           // header: wrap at spaces (max 2 lines); data rows stay single line
           maxLines: header ? 2 : 1,
@@ -402,7 +404,20 @@ class _ListPaneState extends State<_ListPane> {
                     ? grey
                     : (due ? Colors.red.shade700 : null),
           ),
-        ),
+        );
+      return Container(
+        alignment: (header || center) ? Alignment.center : null,
+        padding: EdgeInsets.symmetric(
+            horizontal: header ? 6 : 10, vertical: 12),
+        decoration:
+            BoxDecoration(border: last ? null : Border(right: line)),
+        child: (badge && weeksMissed != null)
+            ? Row(children: [
+                Flexible(child: text),
+                const SizedBox(width: 6),
+                _WeekBadge(weeksMissed),
+              ])
+            : text,
       );
     }
 
@@ -412,7 +427,7 @@ class _ListPaneState extends State<_ListPane> {
           header ? CrossAxisAlignment.stretch : CrossAxisAlignment.center,
       children: [
         SizedBox(width: _noColWidth, child: cell(c[0], center: true)),
-        Expanded(flex: 14, child: cell(c[1])),
+        Expanded(flex: 14, child: cell(c[1], badge: true)),
         Expanded(flex: 12, child: cell(c[2], right: true, small: true)),
         Expanded(
             flex: 10, child: cell(c[3], right: true, due: !header, last: true)),
@@ -427,7 +442,11 @@ class _ListPaneState extends State<_ListPane> {
                 ? Colors.green.shade50
                 : paid
                     ? Colors.grey.shade300
-                    : null,
+                    : outstanding
+                        ? Colors.orange.shade100 // start date > 117 days
+                        : (weeksMissed != null
+                            ? Colors.red.shade50 // weekly amount missed
+                            : null),
         border: Border(
           left: line,
           right: line,
@@ -439,4 +458,35 @@ class _ListPaneState extends State<_ListPane> {
     );
     return onTap == null ? row : InkWell(onTap: onTap, child: row);
   }
+}
+
+/// Small red pill: warning icon + number of weeks missed (!N).
+class _WeekBadge extends StatelessWidget {
+  final int weeks;
+  const _WeekBadge(this.weeks);
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: 'Weekly payment missed: $weeks week(s)',
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: Colors.red.shade700,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.warning_amber_rounded,
+                  size: 12, color: Colors.white),
+              const SizedBox(width: 2),
+              Text('$weeks',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.bold)),
+            ],
+          ),
+        ),
+      );
 }

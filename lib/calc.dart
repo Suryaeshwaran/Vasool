@@ -1,3 +1,4 @@
+import 'models/debtor.dart';
 import 'models/monthly_loan.dart';
 
 /// One Monthly person who has missed one or more interest due dates.
@@ -57,6 +58,61 @@ class Calc {
   /// நிலுவை / பாக்கி = P - received.
   static double balance(double p, double received) =>
       _r(totalDue(p) - received);
+
+  // ---------------------------------------------------------------
+  // DL scheme: weekly payment check (DL List screen)
+  // ---------------------------------------------------------------
+
+  /// Weekly amount = total amount x 6%.
+  static const double weeklyRate = 0.06;
+
+  /// Start date older than this many days (and still unpaid) = outstanding.
+  /// Exactly 117 days is NOT outstanding; 118+ is.
+  static const int outstandingDays = 117;
+
+  static double weeklyAmount(double p) => _r(p * weeklyRate);
+
+  static DateTime _utcDay(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+
+  /// Monday of the week (Mon-Sun) containing [d], as a UTC date.
+  static DateTime _monday(DateTime d) =>
+      DateTime.utc(d.year, d.month, d.day - (d.weekday - DateTime.monday));
+
+  /// Start date older than [outstandingDays] and balance still > 0.
+  static bool isOutstanding(Debtor d, {DateTime? today}) {
+    if (d.balance <= 0) return false;
+    final t = _utcDay(today ?? DateTime.now());
+    return t.difference(_utcDay(d.start)).inDays > outstandingDays;
+  }
+
+  /// Number of weeks (Mon-Sun) that have started so far, INCLUDING the
+  /// current week. Week 1 is the week containing start date + 1 day
+  /// (same as the table in the details screen). 0 before that day.
+  static int weeksStarted(DateTime start, DateTime today) {
+    final first = DateTime(start.year, start.month, start.day + 1);
+    final t = _utcDay(today);
+    if (t.isBefore(_utcDay(first))) return 0;
+    return _monday(t).difference(_monday(first)).inDays ~/ 7 + 1;
+  }
+
+  /// Weeks of weekly amount not yet covered, or null when nothing is due
+  /// (paid up, closed, or outstanding - outstanding people get no !N alert).
+  ///
+  /// Tally rule: expected = weeks started x weekly amount; compared with the
+  /// total received. A skipped week that is paid later (or paid double)
+  /// clears itself automatically, and paying the current week clears it too.
+  static int? weeklyMissed(Debtor d, {DateTime? today}) {
+    if (d.balance <= 0) return null;
+    final now = today ?? DateTime.now();
+    if (isOutstanding(d, today: now)) return null;
+    final w = weeklyAmount(d.principal);
+    if (w <= 0) return null;
+    final weeks = weeksStarted(d.start, now);
+    if (weeks == 0) return null;
+    final shortfall = _r(weeks * w - d.received);
+    if (shortfall <= 0.009) return null;
+    return ((shortfall - 0.009) / w).ceil().clamp(1, weeks);
+  }
 
   // ---------------------------------------------------------------
   // Monthly scheme: missed due dates

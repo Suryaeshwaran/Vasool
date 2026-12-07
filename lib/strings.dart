@@ -32,6 +32,7 @@ class S {
   static const finishAmount = 'நிறைவு';
   static const dlLendamount = 'DL கடன் தொகை';
   static const mlLendamount = 'ML கடன் தொகை';
+  static const weeklyProfit = 'வாராந்திர வரவு';
 
   // ---- Monthly: missed due dates ----
   /// Popup title: "! தவணை தவறியவர்கள் : count"
