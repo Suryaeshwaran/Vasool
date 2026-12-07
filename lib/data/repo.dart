@@ -91,19 +91,21 @@ class Repo {
             for (final d in s.docs) d.id: (d.data()['amount'] as num).toDouble()
           });
 
-  /// Live total of payments dated [from]..[to] (inclusive) for the given
-  /// debtors. Payment documents are keyed yyyy-MM-dd, so each debtor is
-  /// queried by document-ID range: only that week's few documents are read,
-  /// and no extra Firestore index or rule is needed. Updates immediately when
-  /// a payment is saved on the details screen (also offline).
-  Stream<double> paidBetween(List<int> ids, DateTime from, DateTime to) {
-    late final StreamController<double> ctl;
+  /// Live payments dated [from]..[to] (inclusive), per debtor id.
+  /// Payment documents are keyed yyyy-MM-dd, so each debtor is queried by
+  /// document-ID range: only that week's few documents are read, and no extra
+  /// Firestore index or rule is needed. Updates immediately when a payment is
+  /// saved on the details screen (also offline). Emits once every debtor has
+  /// reported at least once.
+  Stream<Map<int, double>> paidPerDebtor(
+      List<int> ids, DateTime from, DateTime to) {
+    late final StreamController<Map<int, double>> ctl;
     final subs = <StreamSubscription<QuerySnapshot<Map<String, dynamic>>>>[];
     final totals = <int, double>{};
-    ctl = StreamController<double>(
+    ctl = StreamController<Map<int, double>>(
       onListen: () {
         if (ids.isEmpty) {
-          ctl.add(0);
+          ctl.add(<int, double>{});
           return;
         }
         for (final id in ids) {
@@ -117,10 +119,7 @@ class Repo {
               .listen((s) {
             totals[id] = s.docs.fold(
                 0.0, (a, d) => a + (d.data()['amount'] as num).toDouble());
-            // emit once every debtor has reported at least once
-            if (totals.length == ids.length) {
-              ctl.add(totals.values.fold(0.0, (a, b) => a + b));
-            }
+            if (totals.length == ids.length) ctl.add(Map.of(totals));
           }, onError: ctl.addError));
         }
       },
@@ -132,6 +131,12 @@ class Repo {
     );
     return ctl.stream;
   }
+
+  /// Live total of payments dated [from]..[to] for the given debtors
+  /// (used by the Weekly Profit table on Home).
+  Stream<double> paidBetween(List<int> ids, DateTime from, DateTime to) =>
+      paidPerDebtor(ids, from, to)
+          .map((m) => m.values.fold(0.0, (a, b) => a + b));
 
   /// Company name shown at the top of the Home screen.
   /// Stored at users/{uid}/meta/company  ->  { name: '...' }

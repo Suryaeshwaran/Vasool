@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../calc.dart';
 import '../data/repo.dart';
@@ -111,6 +112,11 @@ class _ListPaneState extends State<_ListPane> {
   _Filter _filter = _Filter.pending; // hide fully paid people by default
   _Sort _sort = _Sort.id;
 
+  // payments received THIS week (Mon-Sun) per debtor id, for the "!" alert
+  StreamSubscription<Map<int, double>>? _paidSub;
+  String _paidKey = '';
+  Map<int, double>? _paid;
+
   static const _hPad = 8.0;
   static const _noColWidth = 68.0; // S.No column (wide enough for its title)
   static const _pageSize = 50; // records shown per page
@@ -140,9 +146,23 @@ class _ListPaneState extends State<_ListPane> {
 
   @override
   void dispose() {
+    _paidSub?.cancel();
     _sc.dispose();
     _showTop.dispose();
     super.dispose();
+  }
+
+  /// (Re)subscribes to this week's payments only when the set of customers
+  /// to watch or the week itself changes - not on search / filter / sort.
+  void _watchPaid(List<int> ids) {
+    final from = Calc.weekStart(), to = Calc.weekEnd();
+    final key = '${ids.join(",")}|${Repo.dayKey(from)}';
+    if (key == _paidKey) return;
+    _paidKey = key;
+    _paidSub?.cancel();
+    _paidSub = Repo.i.paidPerDebtor(ids, from, to).listen((m) {
+      if (mounted) setState(() => _paid = m);
+    }, onError: (_) {});
   }
 
   String _filterLabel(_Filter f) => switch (f) {
@@ -245,6 +265,12 @@ class _ListPaneState extends State<_ListPane> {
             if (!snap.hasData) {
               return const Center(child: CircularProgressIndicator());
             }
+            // customers who can get the weekly "!" alert (whole list, so the
+            // subscription does not change with search / filter)
+            _watchPaid([
+              for (final d in snap.data!)
+                if (d.balance > 0 && Calc.inWeeklyWindow(d)) d.id
+            ]);
             final filtered = _apply(snap.data!);
             // totals always cover the whole filtered list
             final due = filtered.fold(0.0, (a, d) => a + d.balance);
@@ -328,10 +354,12 @@ class _ListPaneState extends State<_ListPane> {
                                 ],
                                 // பாக்கி is 0 -> fully paid: grey, like a disabled row
                                 paid: d.balance <= 0,
-                                // start date > 117 days: light orange row
+                                // start date > 117 days: light red row
                                 outstanding: Calc.isOutstanding(d),
-                                // weekly amount (6%) not covered: !N badge
-                                weeksMissed: Calc.weeklyMissed(d),
+                                // nothing paid this week (Mon-Sun): "!" badge
+                                alert: _paid != null &&
+                                    _paid!.containsKey(d.id) &&
+                                    Calc.weeklyAlert(d, _paid![d.id]!),
                                 selected: d.id == widget.selected,
                                 onTap: () => widget.onTap(d),
                               );
@@ -372,7 +400,7 @@ class _ListPaneState extends State<_ListPane> {
       {bool header = false,
       bool paid = false,
       bool outstanding = false,
-      int? weeksMissed,
+      bool alert = false,
       bool selected = false,
       VoidCallback? onTap}) {
     final line = BorderSide(color: Colors.grey.shade400);
@@ -411,11 +439,11 @@ class _ListPaneState extends State<_ListPane> {
             horizontal: header ? 6 : 10, vertical: 12),
         decoration:
             BoxDecoration(border: last ? null : Border(right: line)),
-        child: (badge && weeksMissed != null)
+        child: (badge && alert)
             ? Row(children: [
-                Flexible(child: text),
+                const _AlertBadge(), // "!" before the name
                 const SizedBox(width: 6),
-                _WeekBadge(weeksMissed),
+                Flexible(child: text),
               ])
             : text,
       );
@@ -443,10 +471,8 @@ class _ListPaneState extends State<_ListPane> {
                 : paid
                     ? Colors.grey.shade300
                     : outstanding
-                        ? Colors.orange.shade100 // start date > 117 days
-                        : (weeksMissed != null
-                            ? Colors.red.shade50 // weekly amount missed
-                            : null),
+                        ? Colors.red.shade100 // start date > 117 days
+                        : null,
         border: Border(
           left: line,
           right: line,
@@ -460,33 +486,21 @@ class _ListPaneState extends State<_ListPane> {
   }
 }
 
-/// Small red pill: warning icon + number of weeks missed (!N).
-class _WeekBadge extends StatelessWidget {
-  final int weeks;
-  const _WeekBadge(this.weeks);
+/// Small red pill with the "!" warning icon (same icon as the Monthly list).
+class _AlertBadge extends StatelessWidget {
+  const _AlertBadge();
 
   @override
   Widget build(BuildContext context) => Tooltip(
-        message: 'Weekly payment missed: $weeks week(s)',
+        message: 'Weekly payment not received this week',
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
             color: Colors.red.shade700,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.warning_amber_rounded,
-                  size: 12, color: Colors.white),
-              const SizedBox(width: 2),
-              Text('$weeks',
-                  style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold)),
-            ],
-          ),
+          child: const Icon(Icons.warning_amber_rounded,
+              size: 16, color: Colors.white),
         ),
       );
 }

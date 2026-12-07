@@ -103,33 +103,19 @@ class Calc {
     return t.difference(_utcDay(d.start)).inDays <= outstandingDays;
   }
 
-  /// Number of weeks (Mon-Sun) that have started so far, INCLUDING the
-  /// current week. Week 1 is the week containing start date + 1 day
-  /// (same as the table in the details screen). 0 before that day.
-  static int weeksStarted(DateTime start, DateTime today) {
-    final first = DateTime(start.year, start.month, start.day + 1);
-    final t = _utcDay(today);
-    if (t.isBefore(_utcDay(first))) return 0;
-    return _monday(t).difference(_monday(first)).inDays ~/ 7 + 1;
-  }
-
-  /// Weeks of weekly amount not yet covered, or null when nothing is due
-  /// (paid up, closed, or outstanding - outstanding people get no !N alert).
+  /// Weekly alert ("!" badge in the DL List). Weeks run Monday to Sunday.
   ///
-  /// Tally rule: expected = weeks started x weekly amount; compared with the
-  /// total received. A skipped week that is paid later (or paid double)
-  /// clears itself automatically, and paying the current week clears it too.
-  static int? weeklyMissed(Debtor d, {DateTime? today}) {
-    if (d.balance <= 0) return null;
+  /// Shown for a customer who is still paying (balance > 0), whose start date
+  /// is within [outstandingDays] days, and who was already a customer on this
+  /// week's Monday (started before it). The alert appears on Monday and stays
+  /// until ANY payment is recorded on any day of the week; it returns the
+  /// next Monday. Outstanding customers (start date older) never get it.
+  static bool weeklyAlert(Debtor d, double paidThisWeek, {DateTime? today}) {
+    if (d.balance <= 0) return false;
     final now = today ?? DateTime.now();
-    if (isOutstanding(d, today: now)) return null;
-    final w = weeklyAmount(d.principal);
-    if (w <= 0) return null;
-    final weeks = weeksStarted(d.start, now);
-    if (weeks == 0) return null;
-    final shortfall = _r(weeks * w - d.received);
-    if (shortfall <= 0.009) return null;
-    return ((shortfall - 0.009) / w).ceil().clamp(1, weeks);
+    if (!inWeeklyWindow(d, today: now)) return false;
+    if (!_utcDay(d.start).isBefore(_monday(now))) return false;
+    return paidThisWeek <= 0.009;
   }
 
   // ---------------------------------------------------------------
