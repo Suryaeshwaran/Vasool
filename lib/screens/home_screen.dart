@@ -59,28 +59,21 @@ class _HomeScreenState extends State<HomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkOverdue());
   }
 
-  /// Once per day: list the Monthly people who missed their due date.
-  Future<void> _checkOverdue() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
-      if (prefs.getString(_kOverdueShownOn) == today) return;
+/// Every app open: list the Monthly people who missed their due date.
+Future<void> _checkOverdue() async {
+  try {
+    final loans = await MonthlyRepo.i.loans().first;
+    final list = Calc.monthlyOverdueList(loans);
+    if (list.isEmpty || !mounted) return;
 
-      final loans = await MonthlyRepo.i.loans().first;
-      final list = Calc.monthlyOverdueList(loans);
-      if (list.isEmpty || !mounted) return;
-
-      // remember only when the popup is really shown
-      await prefs.setString(_kOverdueShownOn, today);
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (_) => _OverdueDialog(list),
-      );
-    } catch (_) {
-      // never block the home screen because of this check
-    }
+    await showDialog<void>(
+      context: context,
+      builder: (_) => _OverdueDialog(list),
+    );
+  } catch (_) {
+    // never block the home screen because of this check
   }
+}
 
   void _open(BuildContext context, Widget screen) =>
       Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
