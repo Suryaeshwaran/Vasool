@@ -97,16 +97,18 @@ class Calc {
   }
 
   /// Start date is not older than [outstandingDays] days (balance ignored).
-  /// These are the customers counted in the Weekly Profit table on Home.
   static bool inWeeklyWindow(Debtor d, {DateTime? today}) {
     final t = _utcDay(today ?? DateTime.now());
     return t.difference(_utcDay(d.start)).inDays <= outstandingDays;
   }
 
   /// Customers counted in the Weekly Profit table on Home: within
-  /// [outstandingDays] days AND started before this week's Monday
-  /// (customers added Mon-Sun of this week join from next Monday).
+  /// [outstandingDays] days, started before this week's Monday
+  /// (customers added Mon-Sun of this week join from next Monday),
+  /// AND still pending (balance > 0). Fully paid customers (the Paid
+  /// filter on the List screen) are left out.
   static bool inWeeklyTotal(Debtor d, {DateTime? today}) {
+    if (d.balance <= 0) return false;
     final now = today ?? DateTime.now();
     return inWeeklyWindow(d, today: now) &&
         _utcDay(d.start).isBefore(_monday(now));

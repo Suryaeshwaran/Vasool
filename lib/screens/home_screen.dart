@@ -418,7 +418,8 @@ class _OverdueDialog extends StatelessWidget {
   }
 }
 
-/// Weekly Profit: DL customers whose start date is within 117 days.
+/// Weekly Profit: pending (not fully paid) DL customers whose start date is
+/// within 117 days.
 /// Total = sum of their weekly amounts (6% of total amount),
 /// Paid = payments dated Mon-Sun of this week (saved from the details screen),
 /// Due = Total - Paid.
@@ -452,14 +453,140 @@ class _WeeklyProfitState extends State<_WeeklyProfit> {
           final eligible = s.data!.where((d) => Calc.inWeeklyTotal(d)).toList();
           final total =
               eligible.fold(0.0, (a, d) => a + Calc.weeklyAmount(d.principal));
-          return _WeeklyTable(
-            ids: [for (final d in eligible) d.id],
-            total: total,
-            from: Calc.weekStart(),
-            to: Calc.weekEnd(),
-          );
+          return Column(children: [
+            _WeeklyTable(
+              ids: [for (final d in eligible) d.id],
+              total: total,
+              from: Calc.weekStart(),
+              to: Calc.weekEnd(),
+            ),
+            // TEMP DEBUG: remove this line and _DebugWeeklyList below.
+            _DebugWeeklyList(eligible),
+          ]);
         },
       );
+}
+
+/// TEMP DEBUG: lists the customers counted in the Weekly Total
+/// (ID, Principal, Due 6%, Paid this week) with a sum row. Delete this class
+/// and its usage in _WeeklyProfitState.build when no longer needed.
+class _DebugWeeklyList extends StatefulWidget {
+  final List<Debtor> customers;
+  const _DebugWeeklyList(this.customers);
+
+  @override
+  State<_DebugWeeklyList> createState() => _DebugWeeklyListState();
+}
+
+class _DebugWeeklyListState extends State<_DebugWeeklyList> {
+  static final _fmt2 = NumberFormat('#,##0.00', 'en_IN');
+  static final _fmt0 = NumberFormat('#,##0', 'en_IN');
+
+  /// Whole amounts without ".00" (600 not 600.00); keeps decimals otherwise.
+  static String _fmt(double v) =>
+      (v * 100).round() % 100 == 0 ? _fmt0.format(v) : _fmt2.format(v);
+
+  late String _key = _keyOf(widget.customers);
+  late Stream<Map<int, double>> _paid = _subscribe();
+
+  static String _keyOf(List<Debtor> c) =>
+      '${c.map((d) => d.id).join(",")}|${Repo.dayKey(Calc.weekStart())}';
+
+  Stream<Map<int, double>> _subscribe() => Repo.i.paidPerDebtor(
+      [for (final d in widget.customers) d.id],
+      Calc.weekStart(),
+      Calc.weekEnd());
+
+  @override
+  void didUpdateWidget(covariant _DebugWeeklyList old) {
+    super.didUpdateWidget(old);
+    // re-subscribe only when the customer set or the week changes
+    final k = _keyOf(widget.customers);
+    if (k != _key) {
+      _key = k;
+      _paid = _subscribe();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = [...widget.customers]..sort((a, b) => a.id.compareTo(b.id));
+    final sumPrincipal = rows.fold(0.0, (a, d) => a + d.principal);
+    final sumDue = rows.fold(0.0, (a, d) => a + Calc.weeklyAmount(d.principal));
+    final line = BorderSide(color: Colors.grey.shade400);
+
+    Widget cell(String t,
+            {bool header = false, bool bold = false, bool last = false}) =>
+        Expanded(
+          child: Container(
+            alignment: Alignment.center,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            decoration:
+                BoxDecoration(border: last ? null : Border(right: line)),
+            child: Text(
+              t,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: header ? 13 : 12,
+                fontWeight: (header || bold) ? FontWeight.bold : null,
+                color: header ? Colors.white : null,
+              ),
+            ),
+          ),
+        );
+
+    Widget row(List<String> c,
+            {bool header = false, bool bold = false, Color? bg}) =>
+        Container(
+          decoration: BoxDecoration(
+            color: header ? Colors.green.shade900 : bg,
+            border: Border(left: line, right: line, bottom: line),
+          ),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                cell(c[0], header: header, bold: bold),
+                cell(c[1], header: header, bold: bold),
+                cell(c[2], header: header, bold: bold),
+                cell(c[3], header: header, bold: bold, last: true),
+              ],
+            ),
+          ),
+        );
+
+    return StreamBuilder<Map<int, double>>(
+      stream: _paid,
+      builder: (context, snap) {
+        final paid = snap.data;
+        double paidOf(Debtor d) => paid?[d.id] ?? 0;
+        final sumPaid = rows.fold(0.0, (a, d) => a + paidOf(d));
+        String paidText(double v) => paid == null ? '...' : _fmt(v);
+
+        return Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Column(children: [
+            row(const ['ID', 'Principal', 'Due (6%)', 'Paid'], header: true),
+            for (final d in rows)
+              row([
+                '${d.id}',
+                _fmt(d.principal),
+                _fmt(Calc.weeklyAmount(d.principal)),
+                paidText(paidOf(d)),
+              ]),
+            row([
+              'Sum (${rows.length})',
+              _fmt(sumPrincipal),
+              _fmt(sumDue),
+              paidText(sumPaid),
+            ], bold: true, bg: Colors.grey.shade200),
+          ]),
+        );
+      },
+    );
+  }
 }
 
 class _WeeklyTable extends StatefulWidget {
