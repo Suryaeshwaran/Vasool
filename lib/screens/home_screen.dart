@@ -10,6 +10,7 @@ import '../models/monthly_loan.dart';
 import '../strings.dart';
 import 'add_monthly_screen.dart';
 import 'add_screen.dart';
+import 'details_screen.dart';
 import 'list_screen.dart';
 import 'monthly_list_screen.dart';
 import 'monthly_reports_screen.dart';
@@ -422,7 +423,8 @@ class _OverdueDialog extends StatelessWidget {
 /// within 117 days.
 /// Total = sum of their weekly amounts (6% of total amount),
 /// Paid = payments dated Mon-Sun of this week (saved from the details screen),
-/// Due = Total - Paid.
+/// Due = sum of the weekly amounts (6%) of customers who paid nothing this
+/// week (paid = 0). Customers who paid anything, even part, are left out.
 class _WeeklyProfit extends StatefulWidget {
   const _WeeklyProfit();
 
@@ -455,7 +457,7 @@ class _WeeklyProfitState extends State<_WeeklyProfit> {
               eligible.fold(0.0, (a, d) => a + Calc.weeklyAmount(d.principal));
           return Column(children: [
             _WeeklyTable(
-              ids: [for (final d in eligible) d.id],
+              customers: eligible,
               total: total,
               from: Calc.weekStart(),
               to: Calc.weekEnd(),
@@ -465,6 +467,28 @@ class _WeeklyProfitState extends State<_WeeklyProfit> {
           ]);
         },
       );
+}
+
+/// Opens the customer's details screen (same route as the List screen).
+void _openDetails(BuildContext context, Debtor d) {
+  final nameStream = Repo.i.debtor(d.id);
+  Navigator.push(
+      context,
+      MaterialPageRoute(
+          builder: (ctx) => Scaffold(
+                // title follows name edits live
+                appBar: AppBar(
+                  title: StreamBuilder<Debtor?>(
+                    stream: nameStream,
+                    builder: (_, s) =>
+                        Text('${d.id} - ${s.data?.name ?? d.name}'),
+                  ),
+                ),
+                body: DetailsView(
+                  debtorId: d.id,
+                  onDeleted: () => Navigator.pop(ctx),
+                ),
+              )));
 }
 
 /// TEMP DEBUG: lists the customers counted in the Weekly Total
@@ -516,29 +540,41 @@ class _DebugWeeklyListState extends State<_DebugWeeklyList> {
     final line = BorderSide(color: Colors.grey.shade400);
 
     Widget cell(String t,
-            {bool header = false, bool bold = false, bool last = false}) =>
+            {bool header = false,
+            bool bold = false,
+            bool last = false,
+            VoidCallback? onTap}) =>
         Expanded(
-          child: Container(
-            alignment: Alignment.center,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            decoration:
-                BoxDecoration(border: last ? null : Border(right: line)),
-            child: Text(
-              t,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: header ? 13 : 12,
-                fontWeight: (header || bold) ? FontWeight.bold : null,
-                color: header ? Colors.white : null,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              decoration:
+                  BoxDecoration(border: last ? null : Border(right: line)),
+              child: Text(
+                t,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: header ? 13 : 12,
+                  fontWeight: (header || bold) ? FontWeight.bold : null,
+                  color: header
+                      ? Colors.white
+                      : (onTap != null ? Colors.blue.shade800 : null),
+                  decoration: onTap != null ? TextDecoration.underline : null,
+                ),
               ),
             ),
           ),
         );
 
     Widget row(List<String> c,
-            {bool header = false, bool bold = false, Color? bg}) =>
+            {bool header = false,
+            bool bold = false,
+            Color? bg,
+            VoidCallback? onTapId}) =>
         Container(
           decoration: BoxDecoration(
             color: header ? Colors.green.shade900 : bg,
@@ -548,7 +584,7 @@ class _DebugWeeklyListState extends State<_DebugWeeklyList> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                cell(c[0], header: header, bold: bold),
+                cell(c[0], header: header, bold: bold, onTap: onTapId),
                 cell(c[1], header: header, bold: bold),
                 cell(c[2], header: header, bold: bold),
                 cell(c[3], header: header, bold: bold, last: true),
@@ -575,7 +611,7 @@ class _DebugWeeklyListState extends State<_DebugWeeklyList> {
                 _fmt(d.principal),
                 _fmt(Calc.weeklyAmount(d.principal)),
                 paidText(paidOf(d)),
-              ]),
+              ], onTapId: () => _openDetails(context, d)),
             row([
               'Sum (${rows.length})',
               _fmt(sumPrincipal),
@@ -590,14 +626,16 @@ class _DebugWeeklyListState extends State<_DebugWeeklyList> {
 }
 
 class _WeeklyTable extends StatefulWidget {
-  final List<int> ids;
+  final List<Debtor> customers;
   final double total;
   final DateTime from, to;
   const _WeeklyTable(
-      {required this.ids,
+      {required this.customers,
       required this.total,
       required this.from,
       required this.to});
+
+  List<int> get ids => [for (final d in customers) d.id];
 
   @override
   State<_WeeklyTable> createState() => _WeeklyTableState();
@@ -605,8 +643,8 @@ class _WeeklyTable extends StatefulWidget {
 
 class _WeeklyTableState extends State<_WeeklyTable> {
   late String _key = _keyOf(widget);
-  late Stream<double> _paid =
-      Repo.i.paidBetween(widget.ids, widget.from, widget.to);
+  late Stream<Map<int, double>> _paid =
+      Repo.i.paidPerDebtor(widget.ids, widget.from, widget.to);
 
   static String _keyOf(_WeeklyTable w) =>
       '${w.ids.join(",")}|${Repo.dayKey(w.from)}';
@@ -618,21 +656,30 @@ class _WeeklyTableState extends State<_WeeklyTable> {
     final k = _keyOf(widget);
     if (k != _key) {
       _key = k;
-      _paid = Repo.i.paidBetween(widget.ids, widget.from, widget.to);
+      _paid = Repo.i.paidPerDebtor(widget.ids, widget.from, widget.to);
     }
   }
 
   @override
-  Widget build(BuildContext context) => StreamBuilder<double>(
+  Widget build(BuildContext context) => StreamBuilder<Map<int, double>>(
         stream: _paid,
         builder: (context, snap) {
-          final paid = snap.data;
-          final due = paid == null ? null : widget.total - paid;
+          final m = snap.data;
+          // Credit = payments this week by the customers in the Total
+          final credit = m == null
+              ? null
+              : widget.customers.fold(0.0, (a, d) => a + (m[d.id] ?? 0));
+          // Due = weekly amount (6%) of customers with paid = 0 this week
+          final due = m == null
+              ? null
+              : widget.customers
+                  .where((d) => (m[d.id] ?? 0) <= 0.009)
+                  .fold(0.0, (a, d) => a + Calc.weeklyAmount(d.principal));
           return Column(children: [
             _row(const [S.total, S.credit, S.due], header: true),
             _row([
               money.format(widget.total),
-              paid == null ? '...' : money.format(paid),
+              credit == null ? '...' : money.format(credit),
               due == null ? '...' : money.format(due),
             ]),
           ]);
