@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../calc.dart';
 import '../data/monthly_repo.dart';
 import '../data/repo.dart';
@@ -22,7 +21,7 @@ import 'statement_screen.dart';
 final money = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decimalDigits: 0);
 
 /// SharedPreferences key: the day (yyyy-MM-dd) the overdue popup was last shown.
-const _kOverdueShownOn = 'overdue_popup_shown_on';
+// const _kOverdueShownOn = 'overdue_popup_shown_on';
 
 Future<void> _confirmLogout(BuildContext context) async {
   final ok = await showDialog<bool>(
